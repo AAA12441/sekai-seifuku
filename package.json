@@ -1,0 +1,7 @@
+{
+  "name": "sekai-seifuku",
+  "private": true,
+  "description": "世界征服 作戦地図: 実在の世界地図と統計で全国家をプレイできるブラウザゲーム",
+  "scripts": { "fetch": "NODE_USE_ENV_PROXY=1 node scripts/fetch-sources.mjs", "build": "sh scripts/build-all.sh", "test": "node scripts/test-sim.mjs", "serve": "cd public && python3 -m http.server 8765" },
+  "devDependencies": { "d3-array": "^3.2.4", "d3-geo": "^3.1.1", "mapshaper": "^0.6.0", "topojson-client": "^3.1.0", "topojson-server": "^3.0.1", "topojson-simplify": "^3.0.3" }
+}

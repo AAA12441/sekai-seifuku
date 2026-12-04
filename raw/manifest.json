@@ -1,0 +1,372 @@
+{
+ "fetchedAt": "2026-12-04T06:50:10.288Z",
+ "sources": [
+  {
+   "id": "ne/admin0.geojson",
+   "name": "Natural Earth 1:10m Admin 0 Countries",
+   "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson",
+   "license": "Public domain",
+   "ok": true,
+   "fetchedAt": "2026-12-04T06:50:10.289Z"
+  },
+  {
+   "id": "ne/admin1.geojson",
+   "name": "Natural Earth 1:10m Admin 1 States/Provinces",
+   "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson",
+   "license": "Public domain",
+   "ok": true,
+   "fetchedAt": "2026-12-04T06:50:10.289Z"
+  },
+  {
+   "id": "ne/places.geojson",
+   "name": "Natural Earth 1:10m Populated Places",
+   "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places.geojson",
+   "license": "Public domain",
+   "ok": true,
+   "fetchedAt": "2026-12-04T06:50:10.289Z"
+  },
+  {
+   "id": "owid/energy.csv",
+   "name": "Our World in Data energy-data (Energy Institute Statistical Review, Ember, EIA)",
+   "url": "https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv",
+   "license": "CC BY 4.0",
+   "ok": true,
+   "fetchedAt": "2026-12-04T06:50:10.289Z"
+  },
+  {
+   "id": "countries.json",
+   "name": "mledoze/countries (首都・国境・日本語名)",
+   "url": "https://raw.githubusercontent.com/mledoze/countries/master/countries.json",
+   "license": "ODbL 1.0",
+   "ok": true,
+   "fetchedAt": "2026-12-04T06:50:10.289Z"
+  },
+  {
+   "id": "flags",
+   "name": "lipis/flag-icons 4x3 SVG",
+   "url": "https://github.com/lipis/flag-icons",
+   "license": "MIT",
+   "ok": true,
+   "note": "240件取得",
+   "fetchedAt": "2026-12-04T06:50:29.323Z"
+  },
+  {
+   "id": "wb/NY.GDP.MKTP.CD",
+   "name": "World Bank WDI NY.GDP.MKTP.CD 名目GDP（ミラー経由）",
+   "url": "https://raw.githubusercontent.com/datasets/gdp/main/data/gdp.csv",
+   "license": "CC BY 4.0 / ODC-PDDL",
+   "ok": true,
+   "note": "一次API失敗(TypeError: fetch failed)のためミラーを使用",
+   "fetchedAt": "2026-12-04T06:50:29.650Z"
+  },
+  {
+   "id": "wb/NY.GDP.MKTP.KD.ZG",
+   "name": "World Bank WDI NY.GDP.MKTP.KD.ZG 実質GDP成長率",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.KD.ZG?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:29.683Z"
+  },
+  {
+   "id": "wb/NY.GDP.MKTP.PP.CD",
+   "name": "World Bank WDI NY.GDP.MKTP.PP.CD 購買力平価GDP",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.PP.CD?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:29.715Z"
+  },
+  {
+   "id": "wb/NY.GDP.PCAP.CD",
+   "name": "World Bank WDI NY.GDP.PCAP.CD 一人当たりGDP",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.PCAP.CD?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:29.997Z"
+  },
+  {
+   "id": "wb/FP.CPI.TOTL.ZG",
+   "name": "World Bank WDI FP.CPI.TOTL.ZG インフレ率(CPI)（ミラー経由）",
+   "url": "https://raw.githubusercontent.com/datasets/inflation/main/data/inflation-consumer.csv",
+   "license": "CC BY 4.0 / ODC-PDDL",
+   "ok": true,
+   "note": "一次API失敗(TypeError: fetch failed)のためミラーを使用",
+   "fetchedAt": "2026-12-04T06:50:30.363Z"
+  },
+  {
+   "id": "wb/SL.UEM.TOTL.ZS",
+   "name": "World Bank WDI SL.UEM.TOTL.ZS 失業率",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/SL.UEM.TOTL.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:30.645Z"
+  },
+  {
+   "id": "wb/GC.DOD.TOTL.GD.ZS",
+   "name": "World Bank WDI GC.DOD.TOTL.GD.ZS 中央政府債務",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/GC.DOD.TOTL.GD.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:30.928Z"
+  },
+  {
+   "id": "wb/GC.REV.XGRT.GD.ZS",
+   "name": "World Bank WDI GC.REV.XGRT.GD.ZS 歳入(補助金除く)",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/GC.REV.XGRT.GD.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:31.212Z"
+  },
+  {
+   "id": "wb/GC.XPN.TOTL.GD.ZS",
+   "name": "World Bank WDI GC.XPN.TOTL.GD.ZS 歳出",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/GC.XPN.TOTL.GD.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:31.495Z"
+  },
+  {
+   "id": "wb/NE.EXP.GNFS.CD",
+   "name": "World Bank WDI NE.EXP.GNFS.CD 輸出額",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/NE.EXP.GNFS.CD?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:31.778Z"
+  },
+  {
+   "id": "wb/NE.IMP.GNFS.CD",
+   "name": "World Bank WDI NE.IMP.GNFS.CD 輸入額",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/NE.IMP.GNFS.CD?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:32.061Z"
+  },
+  {
+   "id": "wb/FI.RES.TOTL.CD",
+   "name": "World Bank WDI FI.RES.TOTL.CD 外貨準備高(金含む)",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/FI.RES.TOTL.CD?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:32.344Z"
+  },
+  {
+   "id": "wb/NV.AGR.TOTL.ZS",
+   "name": "World Bank WDI NV.AGR.TOTL.ZS 農林水産業",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/NV.AGR.TOTL.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:32.627Z"
+  },
+  {
+   "id": "wb/NV.IND.TOTL.ZS",
+   "name": "World Bank WDI NV.IND.TOTL.ZS 工業(建設含む)",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/NV.IND.TOTL.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:32.909Z"
+  },
+  {
+   "id": "wb/NV.IND.MANF.ZS",
+   "name": "World Bank WDI NV.IND.MANF.ZS 製造業",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/NV.IND.MANF.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:33.192Z"
+  },
+  {
+   "id": "wb/NV.SRV.TOTL.ZS",
+   "name": "World Bank WDI NV.SRV.TOTL.ZS サービス業",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/NV.SRV.TOTL.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:33.474Z"
+  },
+  {
+   "id": "wb/SP.POP.TOTL",
+   "name": "World Bank WDI SP.POP.TOTL 総人口（ミラー経由）",
+   "url": "https://raw.githubusercontent.com/datasets/population/main/data/population.csv",
+   "license": "CC BY 4.0 / ODC-PDDL",
+   "ok": true,
+   "note": "一次API失敗(TypeError: fetch failed)のためミラーを使用",
+   "fetchedAt": "2026-12-04T06:50:33.857Z"
+  },
+  {
+   "id": "wb/SL.TLF.TOTL.IN",
+   "name": "World Bank WDI SL.TLF.TOTL.IN 労働人口",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/SL.TLF.TOTL.IN?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:34.140Z"
+  },
+  {
+   "id": "wb/SP.POP.GROW",
+   "name": "World Bank WDI SP.POP.GROW 人口増加率",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/SP.POP.GROW?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:34.429Z"
+  },
+  {
+   "id": "wb/SP.DYN.CBRT.IN",
+   "name": "World Bank WDI SP.DYN.CBRT.IN 出生率",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/SP.DYN.CBRT.IN?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:34.714Z"
+  },
+  {
+   "id": "wb/SP.DYN.CDRT.IN",
+   "name": "World Bank WDI SP.DYN.CDRT.IN 死亡率",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/SP.DYN.CDRT.IN?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:34.997Z"
+  },
+  {
+   "id": "wb/SP.DYN.LE00.IN",
+   "name": "World Bank WDI SP.DYN.LE00.IN 平均寿命",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/SP.DYN.LE00.IN?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:35.280Z"
+  },
+  {
+   "id": "wb/SP.URB.TOTL.IN.ZS",
+   "name": "World Bank WDI SP.URB.TOTL.IN.ZS 都市化率",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/SP.URB.TOTL.IN.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:35.563Z"
+  },
+  {
+   "id": "wb/SE.TER.ENRR",
+   "name": "World Bank WDI SE.TER.ENRR 高等教育就学率",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/SE.TER.ENRR?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:35.846Z"
+  },
+  {
+   "id": "wb/AG.SRF.TOTL.K2",
+   "name": "World Bank WDI AG.SRF.TOTL.K2 国土面積",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/AG.SRF.TOTL.K2?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:36.129Z"
+  },
+  {
+   "id": "wb/MS.MIL.XPND.CD",
+   "name": "World Bank WDI MS.MIL.XPND.CD 軍事支出(SIPRI由来)",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/MS.MIL.XPND.CD?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:36.412Z"
+  },
+  {
+   "id": "wb/MS.MIL.XPND.GD.ZS",
+   "name": "World Bank WDI MS.MIL.XPND.GD.ZS 軍事支出GDP比(SIPRI由来)",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/MS.MIL.XPND.GD.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:36.694Z"
+  },
+  {
+   "id": "wb/MS.MIL.TOTL.P1",
+   "name": "World Bank WDI MS.MIL.TOTL.P1 軍関係人員",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/MS.MIL.TOTL.P1?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:36.978Z"
+  },
+  {
+   "id": "wb/EG.IMP.CONS.ZS",
+   "name": "World Bank WDI EG.IMP.CONS.ZS エネルギー純輸入",
+   "url": "https://api.worldbank.org/v2/country/all/indicator/EG.IMP.CONS.ZS?format=json&per_page=20000&date=2010:2030",
+   "license": "CC BY 4.0",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:37.260Z"
+  },
+  {
+   "id": "imf/NGDP_RPCH",
+   "name": "IMF WEO NGDP_RPCH",
+   "url": "https://www.imf.org/external/datamapper/api/v1/NGDP_RPCH",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:37.548Z"
+  },
+  {
+   "id": "imf/PCPIPCH",
+   "name": "IMF WEO PCPIPCH",
+   "url": "https://www.imf.org/external/datamapper/api/v1/PCPIPCH",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:37.831Z"
+  },
+  {
+   "id": "imf/LUR",
+   "name": "IMF WEO LUR",
+   "url": "https://www.imf.org/external/datamapper/api/v1/LUR",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:38.113Z"
+  },
+  {
+   "id": "imf/GGXWDG_NGDP",
+   "name": "IMF WEO GGXWDG_NGDP",
+   "url": "https://www.imf.org/external/datamapper/api/v1/GGXWDG_NGDP",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:38.396Z"
+  },
+  {
+   "id": "imf/rev",
+   "name": "IMF WEO rev",
+   "url": "https://www.imf.org/external/datamapper/api/v1/rev",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:38.679Z"
+  },
+  {
+   "id": "imf/exp",
+   "name": "IMF WEO exp",
+   "url": "https://www.imf.org/external/datamapper/api/v1/exp",
+   "ok": false,
+   "note": "TypeError: fetch failed",
+   "fetchedAt": "2026-12-04T06:50:38.962Z"
+  },
+  {
+   "id": "sipri",
+   "name": "SIPRI Military Expenditure Database",
+   "url": "https://www.sipri.org/databases/milex",
+   "license": "SIPRI terms of use（出典明記、データベース全体の再配布不可）",
+   "ok": false,
+   "note": "未配置: World Bank の MS.MIL.XPND.* (SIPRI由来) を代わりに使用",
+   "fetchedAt": "2026-12-04T06:50:38.962Z"
+  }
+ ]
+}

@@ -56,14 +56,15 @@
     const [topo, cj, rj, cities, pacts, sources, flags] = await Promise.all([
       fetchJson('data/regions.topo.json', ver), fetchJson('data/countries.json', ver), fetchJson('data/regions.json', ver), fetchJson('data/cities.json', ver), fetchJson('data/pacts.json', ver), fetchJson('data/sources.json', ver), fetchJson('data/flags.json', ver).catch(() => ({}))]);
     for (const c of Object.values(cj.countries)) c.flag = flags[c.id] ? URL.createObjectURL(new Blob([flags[c.id]], { type: 'image/svg+xml' })) : null;
-    G.data = { version: cj.version, countries: cj.countries, regions: rj.regions, pacts };
+    // 開始時は同盟なし。同盟はゲーム内で結んだものだけ（pacts.json の実在の条約は使わない）
+    G.data = { version: cj.version, countries: cj.countries, regions: rj.regions, pacts: [] };
     G.sources = sources; G.cities = cities; G.topo = topo;
     G.ids = Object.keys(cj.countries).sort(); G.fidx = Object.fromEntries(G.ids.map((id, i) => [id, i]));
     const N = rj.regions.length;
     G.view = { ctrl: new Int16Array(N), owner: new Int16Array(N), origin: new Int16Array(N) };
     rj.regions.forEach((r, i) => { const o = r.owner ? G.fidx[r.owner] : -1; G.view.ctrl[i] = G.view.owner[i] = G.view.origin[i] = o; });
     G.nations = G.ids.map((id, k) => staticNation(k));
-    G.pacts = pacts.map(p => ({ ...p, members: p.members.map(m => G.fidx[m]) }));
+    G.pacts = [];
     setupMap();
     setupUI();
     $('#loading').remove();
@@ -120,7 +121,7 @@
     war: () => `<span class="sw" style="background:${CAT.me}"></span>自国 <span class="sw" style="background:${CAT.enemy}"></span>敵国 <span class="sw" style="background:${CAT.ally}"></span>同盟・味方 <span class="sw" style="background:${CAT.neutral}"></span>中立<br><span class="sw" style="background:repeating-linear-gradient(45deg,#fff8 0 3px,${CAT.me} 3px 6px)"></span>占領地（占領側の色）　<span style="color:#ffdf6e">━</span> 戦線　<span>┅</span> 開戦前の国境　点滅＝戦闘中`,
     compare: () => `ゲーム開始時との比較: <span class="sw" style="background:${CAT.me}"></span>自国が獲得 <span class="sw" style="background:${CAT.enemy}"></span>自国が喪失 <span class="sw" style="background:#d7a13c"></span>他国間で変化 <span class="sw" style="background:#5d676c"></span>変化なし`,
     diplomacy: () => `自国との関係: <span class="sw" style="background:#d9483b"></span>敵対 ← <span class="sw" style="background:#9aa3a8"></span>中立 → <span class="sw" style="background:#3fa66a"></span>友好`,
-    alliance: () => `同じ色＝同じ同盟・条約（実在の集団防衛条約＋ゲーム内同盟）。灰色＝同盟なし`,
+    alliance: () => `同じ色＝同じ同盟（ゲーム内で結んだ同盟）。灰色＝同盟なし。開始時はすべての国が同盟なしです`,
   };
   const RAMPLBL = { economy: ['一人当たり地域GDP 低', '高'], gdp: ['国家GDP 小', '大'], population: ['人口密度 低', '高'], resources: ['化石燃料生産 少', '多（灰＝なし）'], industry: ['産業規模 小', '大'], trade: ['輸出/GDP 低', '高'], stability: ['安定', '不安定'], tech: ['技術力 低', '高'] };
   function legend() {
@@ -312,7 +313,7 @@
       <div class="alloc-leg">${ind.map(([nm, v, col]) => `<span><i style="background:${col}"></i>${nm}<b>${pct(v, 0)}</b></span>`).join('')}<span>うち製造業<b>${pct(s.manufPct.v, 0)}</b></span></div>
       <h3>主要資源</h3><div class="chips">${res.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
       <h3>外交関係</h3>
-      <div class="chips">${pacts.length ? pacts.map(p => `<span class="chip">${esc(p.name)}</span>`).join('') : '<span class="muted">同盟・条約なし</span>'}</div>
+      <div class="chips">${pacts.length ? pacts.map(p => `<span class="chip">${esc(p.name)}</span>`).join('') : '<span class="muted">同盟なし（関係50以上の国に同盟を提案できます）</span>'}</div>
       <p class="note" style="margin:12px 0 6px">首都 ${esc(c.capital?.name || '—')}${c.capital?.note ? `（${esc(c.capital.note)}）` : ''}　隣国${nbs.length ? '' : ': なし（島国または飛び地）'}</p>
       ${nbs.length ? `<div class="chips">${nbs.map(x => `<button class="chip nb" data-k="${G.fidx[x]}">${G.data.countries[x].flag ? `<img class="flag sm" src="${esc(G.data.countries[x].flag)}" alt="">` : ''}${esc(G.data.countries[x].name)}</button>`).join('')}</div>` : ''}
       <h3>統計の詳細</h3>

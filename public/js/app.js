@@ -107,7 +107,7 @@
       case 'gdp': return { fill: c < 0 ? '#555' : ramp(logT(N.gdp, 8.5, 13.4)) };
       case 'population': return { fill: ramp(logT(R.pop / Math.max(1, R.area), -0.5, 3.3)) };
       case 'diplomacy': { if (c < 0) return { fill: '#555' }; if (c === G.player) return { fill: CAT.me }; const rel = G.player >= 0 ? (G.nations[c].relP ?? 0) : 0; return { fill: DIV(rel / 100) }; }
-      case 'alliance': { if (c < 0) return { fill: '#555' }; const pk = G.pacts.findIndex(p => p.members.length > 1 && p.members.includes(c)); return { fill: pk < 0 ? '#7d878c' : ['#3d7be0', '#d9483b', '#e0a23a', '#3fa66a', '#9a6ad6', '#2fb3b3', '#d66aa6', '#8fbf3f'][pk % 8] }; }
+      case 'alliance': { if (c < 0) return { fill: '#555' }; const pk = G.pacts.find(p => p.members.length > 1 && p.members.includes(c)); return { fill: !pk ? '#7d878c' : ['#3d7be0', '#d9483b', '#e0a23a', '#3fa66a', '#9a6ad6', '#2fb3b3', '#d66aa6', '#8fbf3f', '#e07a5f', '#5fb0e0'][hash(pk.id) % 10] }; }
       case 'resources': { if (c < 0) return { fill: '#555' }; const s = G.data.countries[G.ids[c]].stats; const e = (s.oil.v || 0) + (s.gas.v || 0) + (s.coal.v || 0); return { fill: e <= 0 ? '#4b555b' : ramp(logT(e, 0, 4.2)) }; }
       case 'industry': return { fill: ramp((R.industry ?? 40) / 100) };
       case 'trade': { if (c < 0) return { fill: '#555' }; const s = G.data.countries[G.ids[c]].stats; return { fill: ramp((s.exports.v / Math.max(1, s.gdp.v)) / 1.0) }; }
@@ -121,7 +121,7 @@
     war: () => `<span class="sw" style="background:${CAT.me}"></span>自国 <span class="sw" style="background:${CAT.enemy}"></span>敵国 <span class="sw" style="background:${CAT.ally}"></span>同盟・味方 <span class="sw" style="background:${CAT.neutral}"></span>中立<br><span class="sw" style="background:repeating-linear-gradient(45deg,#fff8 0 3px,${CAT.me} 3px 6px)"></span>占領地（占領側の色）　<span style="color:#ffdf6e">━</span> 戦線　<span>┅</span> 開戦前の国境　点滅＝戦闘中`,
     compare: () => `ゲーム開始時との比較: <span class="sw" style="background:${CAT.me}"></span>自国が獲得 <span class="sw" style="background:${CAT.enemy}"></span>自国が喪失 <span class="sw" style="background:#d7a13c"></span>他国間で変化 <span class="sw" style="background:#5d676c"></span>変化なし`,
     diplomacy: () => `自国との関係: <span class="sw" style="background:#d9483b"></span>敵対 ← <span class="sw" style="background:#9aa3a8"></span>中立 → <span class="sw" style="background:#3fa66a"></span>友好`,
-    alliance: () => `同じ色＝同じ同盟（ゲーム内で結んだ同盟）。灰色＝同盟なし。開始時はすべての国が同盟なしです`,
+    alliance: () => `同じ色＝同じ同盟。灰色＝同盟なし。開始時はすべての国が同盟なしで、時間とともに AI 同士も同盟を結びます`,
   };
   const RAMPLBL = { economy: ['一人当たり地域GDP 低', '高'], gdp: ['国家GDP 小', '大'], population: ['人口密度 低', '高'], resources: ['化石燃料生産 少', '多（灰＝なし）'], industry: ['産業規模 小', '大'], trade: ['輸出/GDP 低', '高'], stability: ['安定', '不安定'], tech: ['技術力 低', '高'] };
   function legend() {
@@ -577,7 +577,8 @@
       if (changedIdx.length || warsChanged) { G.map.updateMeshes(); if (warsChanged || G.mode !== 'war' && G.mode !== 'political' && G.mode !== 'compare') G.map.redraw(); else G.map.redrawRegions(changedIdx); }
       else if (G.day % 15 === 0 && !['war', 'political', 'compare'].includes(G.mode)) G.map.redraw(); // 統計系の表示モードは定期的に更新
     }
-    for (const e of m.events) { const mine = involvesPlayer(e); if (!e.quiet || mine) G.lastEvent = e; if (m.t === 'tick' && ((mine && ['war', 'join', 'peace'].includes(e.type)) || e.type === 'fall' || e.type === 'independence')) toast(e.text, e.type === 'peace' ? 'pos' : e.type === 'independence' ? 'gold' : 'neg', e.date); }
+    for (const e of m.events) { const mine = involvesPlayer(e); if (!e.quiet || mine) G.lastEvent = e; if (m.t === 'tick' && ((mine && ['war', 'join', 'peace'].includes(e.type)) || e.type === 'fall' || e.type === 'independence')) toast(e.text, e.type === 'peace' ? 'pos' : e.type === 'independence' ? 'gold' : 'neg', e.date);
+      else if (m.t === 'tick' && e.type === 'alliance' && e.members && nearPlayer(e.members)) toast(e.text, 'gold', `${e.date}・周辺国の同盟`); }
     if (G.lastEvent) $('#log').textContent = `${G.lastEvent.date} ${G.lastEvent.text}`;
     $('#date').textContent = $('#date2').textContent = m.date;
     hud(); warChips();
@@ -588,6 +589,7 @@
     if (G.day % 60 === 0 && G.day > 0) autosave();
     if (G.player >= 0 && !G.nations[G.player].alive && !G.gameOver) { G.gameOver = true; setSpeed(0); summary(true); }
   }
+  const nearPlayer = ms => { const rel = G.nations[G.player]?.relOf || {}; return ms.some(k => k !== G.player && k in rel); };
   const involvesPlayer = e => { const w = G.wars.find(x => x.id === e.war); return w && (w.A.includes(G.player) || w.D.includes(G.player)); };
   function mergeWars(ws) { return ws.map(w => ({ ...w })); }
   function hud() {
@@ -634,8 +636,8 @@
   async function showNews() {
     const h = await cmd('history');
     const ev = h.events.filter(e => !e.quiet || involvesPlayer(e)).slice(-150).reverse();
-    const cls = { war: 'neg', join: 'neg', fall: 'neg', peace: 'pos', independence: 'gold' };
-    const lab = { war: '開戦', join: '参戦', fall: '消滅', peace: '講和', independence: '独立', capture: '占領', retake: '奪還' };
+    const cls = { war: 'neg', join: 'neg', fall: 'neg', peace: 'pos', independence: 'gold', alliance: 'blue', 'alliance-end': '' };
+    const lab = { war: '開戦', join: '参戦', fall: '消滅', peace: '講和', independence: '独立', capture: '占領', retake: '奪還', alliance: '同盟', 'alliance-end': '離脱' };
     openPanel('出来事', ev.length ? `<ul class="news">${ev.map(e => `<li><time>${esc(e.date)}</time><span>${lab[e.type] ? `<span class="tag ${cls[e.type] || ''}" style="margin-right:6px">${lab[e.type]}</span>` : ''}${esc(e.text)}</span></li>`).join('')}</ul>` : '<div class="empty">まだ大きな出来事はありません。</div>', null, { sub: '新しい順・最大150件', nav: 'news' });
     G.panel = { type: 'news' };
   }

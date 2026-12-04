@@ -498,7 +498,7 @@
     for (let k = 0; k < S.nations.length; k++) {
       const n = S.nations[k];
       if (!n.alive || k === S.player) continue;
-      for (const b in n.rel) { const t = SIM.allied(S, k, +b) ? 60 : 0; if (!SIM.atWar(S, k, +b)) n.rel[b] += (t - n.rel[b]) * 0.02; }
+      for (const b in n.rel) { const t = SIM.allied(S, k, +b) ? 60 : coSide(S, k, +b) ? 50 : 0; if (!SIM.atWar(S, k, +b)) n.rel[b] += (t - n.rel[b]) * 0.02; }
       if (S.aiAggression <= 0 || n.atWar) continue;
       if (rnd(S) > 0.0015 * S.aiAggression * (0.3 + n.aggr)) continue;
       let best = -1, bs = 0;
@@ -514,6 +514,76 @@
     for (const w of S.wars) if (!w.end && S.day - w.startDay < 60) for (const p of S.pacts) if (p.members.includes(w.leadA)) for (const m of p.members) {
       if (m === S.player || w.A.includes(m) || w.D.includes(m) || !S.nations[m].alive) continue;
       if ((S.nations[m].rel[w.leadD] ?? 0) < -30 && rnd(S) < 0.3) SIM.joinWar(S, w.id, m, 'A');
+    }
+    aiAlliances(S);
+  }
+  const coSide = (S, a, b) => S.wars.some(w => !w.end && ((w.A.includes(a) && w.A.includes(b)) || (w.D.includes(a) && w.D.includes(b))));
+
+  // ---------- AI の同盟 ----------
+  // 強く敵対的な国（脅威）を抱える国ほど同盟を求め、同じ脅威を抱える国や関係の良い国と組む。
+  // 既存の同盟に空きがあれば加盟し、なければ新しい同盟を結ぶ。プレイヤーの国は AI からは誘わない。
+  const PACT_MAX = 6, PACTS_PER_NATION = 1;
+  const pactsOf = (S, k) => S.pacts.filter(p => p.members.length > 1 && p.members.includes(k));
+  function threatOf(S, k) {
+    const n = S.nations[k], pk = Math.max(1, power(S, k));
+    let T = -1, tr = 0;
+    for (const b in n.rel) {
+      const t = +b, x = S.nations[t];
+      if (t === k || !x?.alive || SIM.allied(S, k, t)) continue;
+      if (!SIM.atWar(S, k, t) && n.rel[b] >= -10) continue;
+      const r = (power(S, t) + allyPower(S, t, k)) / pk;
+      if (r > tr) { tr = r; T = t; }
+    }
+    return [T, tr];
+  }
+  // a が同盟 p に入れるか（加盟国と敵対・交戦していない）
+  const canJoin = (S, a, p) => p.members.length < PACT_MAX && !p.members.includes(a) && pactsOf(S, a).length < PACTS_PER_NATION
+    && p.members.every(m => !SIM.atWar(S, a, m) && (S.nations[m].rel[a] ?? 0) >= 0 && (S.nations[a].rel[m] ?? 0) >= 0)
+    && p.members.filter(m => (S.nations[a].rel[m] ?? -1) >= 10).length * 2 >= p.members.length;
+  function formAlliance(S, k, b) {
+    const N = S.nations, open = (x, y) => pactsOf(S, x).filter(p => p.kind === 'game' && !p.members.includes(S.player) && canJoin(S, y, p)).sort((p, q) => q.members.length - p.members.length)[0];
+    let p = open(b, k), joiner = k;
+    if (!p) { p = open(k, b); joiner = b; }
+    if (p) {
+      p.members.push(joiner);
+      for (const m of p.members) if (m !== joiner) { N[m].rel[joiner] = Math.max(N[m].rel[joiner] ?? 0, 40); N[joiner].rel[m] = Math.max(N[joiner].rel[m] ?? 0, 40); }
+      log(S, 'alliance', `${N[joiner].name} が ${p.name} に加盟`, { members: [...p.members] });
+      return true;
+    }
+    if (pactsOf(S, k).length >= PACTS_PER_NATION || pactsOf(S, b).length >= PACTS_PER_NATION) return false;
+    p = { id: `P${S.day}-${k}-${b}`, name: `${N[k].name}・${N[b].name}同盟`, members: [k, b], kind: 'game', since: date(S) };
+    S.pacts.push(p);
+    N[k].rel[b] = Math.max(N[k].rel[b] ?? 0, 40); N[b].rel[k] = Math.max(N[b].rel[k] ?? 0, 40);
+    log(S, 'alliance', `${N[k].name} と ${N[b].name} が同盟を締結`, { members: [k, b] });
+    return true;
+  }
+  function aiAlliances(S) {
+    // 消滅した国を外し、1か国だけになった同盟は解消
+    for (const p of S.pacts) p.members = p.members.filter(m => S.nations[m]?.alive);
+    S.pacts = S.pacts.filter(p => p.members.length > 1);
+    for (let k = 0; k < S.nations.length; k++) {
+      const n = S.nations[k];
+      if (!n.alive || k === S.player || n.overlord >= 0 || pactsOf(S, k).length >= PACTS_PER_NATION) continue;
+      const [T, tr] = threatOf(S, k);
+      const chance = T >= 0 ? 0.0012 + 0.008 * Math.min(1, Math.max(0, tr - 0.6)) : 0.0004;
+      if (rnd(S) > chance) continue;
+      // 候補: 自国の周辺国と、脅威の周辺国（敵の敵）
+      const cand = new Set(Object.keys(n.rel).map(Number));
+      if (T >= 0) for (const b in S.nations[T].rel) cand.add(+b);
+      const mine = pactsOf(S, k), pk = Math.max(1, power(S, k));
+      let best = -1, bs = 0;
+      for (const b of cand) {
+        const x = S.nations[b];
+        if (b === k || b === T || b === S.player || !x?.alive || x.overlord >= 0 || SIM.allied(S, k, b) || SIM.atWar(S, k, b)) continue;
+        if (T >= 0 && SIM.allied(S, b, T)) continue;
+        if (pactsOf(S, b).some(p => p.members.some(m => SIM.atWar(S, k, m))) || mine.some(p => p.members.some(m => SIM.atWar(S, b, m)))) continue;
+        const rk = n.rel[b] ?? 0, rb = x.rel[k] ?? 0;
+        if (rk < 0 || rb < 0) continue;
+        const shared = T >= 0 && (SIM.atWar(S, b, T) || (x.rel[T] ?? 0) < -10 || S.nations[T].rel[b] != null);
+        const score = Math.min(rk, rb) + (shared ? 40 : 0) + 15 * Math.min(1, power(S, b) / pk);
+        if (score >= 45 && score > bs) { bs = score; best = b; }
+      }
+      if (best >= 0) formAlliance(S, k, best);
     }
   }
   function power(S, k) { const n = S.nations[k]; return n.troops * (0.6 + n.tech / 100) * (1 + Math.min(1.2, (n.tanks * 15 + n.aircraft * 60) / Math.max(1000, n.troops))); }

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>世界征服 作戦地図</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho+B1:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 作戦司令室。落ち着いた暗色の机上に広げた世界地図と、真鍮色の計器
+   IDEA: 参謀本部の作戦地図。地図そのものが主役で、操作盤は縁に控える
+   PICTURE: 画面全体を占める動的な世界地図（戦線・占領斜線・点滅）
+   COLOUR and TYPE: 深い藍の海、くすんだ地図色、真鍮の差し色 / 見出し Shippori Mincho、本文 Noto Sans JP
+   LAYOUT: 全画面地図＋上部バー＋右パネル（スマホでは下部シート） */
+:root{color-scheme:dark;--bg:#0a141c;--panel:#111f29;--panel2:#172a36;--line:#2a4050;--ink:#ece6d8;--mute:#9fb0ba;--brass:#d6a54a;--blue:#3d7be0;--red:#d9483b;--green:#3fa66a;--gray:#8d969b;--warn:#e2b23c;--font:'Noto Sans JP',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);overflow:hidden;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--brass)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+button.pri{background:var(--brass);color:#1a1205;border-color:var(--brass);font-weight:700}
+button.danger{background:#5a1d18;border-color:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto auto 1fr auto}
+#top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:linear-gradient(#0e1b24,#0c1820);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#top h1{font:800 19px/1 'Shippori Mincho B1',serif;margin:0;letter-spacing:.04em;color:var(--brass);white-space:nowrap}
+#date{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.speed{display:flex;gap:4px}.speed button{min-width:40px;padding:6px 8px}.speed button.on{border-color:var(--brass);color:var(--brass)}
+#search{position:relative;flex:1 1 180px;max-width:300px}
+#search input{width:100%;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1820}
+#sres{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-height:50vh;overflow:auto;display:none}
+#sres button{display:flex;gap:8px;align-items:center;width:100%;border:0;border-radius:0;background:none;text-align:left}
+#sres button:hover,#sres button.act{background:var(--panel2)}
+#hud{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-left:auto;font-size:13px}
+#hud b{font-variant-numeric:tabular-nums}
+#modes{display:flex;gap:4px;overflow-x:auto;padding:6px 10px;background:#0c1820;border-bottom:1px solid var(--line);scrollbar-width:thin}
+#modes button{flex:none;min-height:34px;padding:4px 10px;font-size:13px;border-radius:16px}
+#modes button.on{background:var(--brass);color:#1a1205;border-color:var(--brass);font-weight:700}
+#main{position:relative;overflow:hidden}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#panel{position:absolute;right:10px;top:10px;bottom:10px;width:min(430px,calc(100% - 20px));background:rgba(17,31,41,.97);border:1px solid var(--line);border-radius:12px;overflow:auto;display:none;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#panel.open{display:block}
+#panel .hd{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+#panel .hd h2{font:800 20px/1.2 'Shippori Mincho B1',serif;margin:0;flex:1}
+#panel .hd .x{min-width:40px;padding:4px}
+#panel .bd{padding:12px 14px 20px}
+.flag{width:36px;height:27px;object-fit:cover;border:1px solid #0006;border-radius:3px;background:#2a3b47;flex:none}
+.flag.sm{width:22px;height:16px}
+h3{font-size:14px;margin:16px 0 6px;color:var(--brass);border-bottom:1px solid var(--line);padding-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 4px;border-bottom:1px solid #20323e;vertical-align:top;text-align:left}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k{display:inline-block;font-size:10.5px;line-height:1;padding:3px 5px;border-radius:4px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.k.actual{background:#1d4d33;color:#bff0cf}.k.derived{background:#1f3e57;color:#c3dcf2}.k.estimate{background:#5b4314;color:#ffe3a6}.k.game{background:#3b2f56;color:#ddd0ff}.k.forecast{background:#4a2c2c;color:#ffd0c8}
+.src{display:block;font-size:11px;color:var(--mute);line-height:1.35}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:3px 8px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>button{flex:1 1 auto}
+.bar{position:relative;height:18px;border-radius:9px;background:var(--red);overflow:hidden;margin:3px 0 8px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--blue);transition:width .6s}
+.bar span{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 8px;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000}
+.meter{height:8px;background:#22343f;border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--warn)}
+.lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.fig{position:relative;height:150px;margin:6px 0 4px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{position:absolute;left:10px;bottom:10px;background:rgba(10,20,28,.88);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;max-width:calc(100% - 20px)}
+.legend .sw{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend .grad{height:10px;width:180px;max-width:100%;border-radius:3px}
+#zoom{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px}#zoom button{width:44px;height:44px;padding:0;font-size:20px}
+#ticker{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#0c1820;border-top:1px solid var(--line);min-height:46px;overflow:hidden}
+#wars{display:flex;gap:6px;overflow-x:auto;flex:none;max-width:55%}
+#wars button{flex:none;min-height:34px;padding:3px 10px;font-size:12px;border-color:var(--red)}
+#log{flex:1;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#intro{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(17,31,41,.96);border:1px solid var(--brass);border-radius:12px;padding:14px 18px;max-width:min(560px,calc(100% - 20px));box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#intro h2{font:800 22px/1.2 'Shippori Mincho B1',serif;margin:0 0 6px;color:var(--brass)}
+#intro p{margin:4px 0;font-size:13.5px}
+#intro.min p,#intro.min h2{display:none}#intro.min{padding:6px 10px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:100;text-align:center}
+#loading h1{font:800 34px/1.1 'Shippori Mincho B1',serif;color:var(--brass);margin:0 0 10px}
+#loading .meter{width:260px;margin:12px auto}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--brass);border-radius:12px;max-width:min(520px,calc(100% - 24px));padding:16px}
+dialog::backdrop{background:#000a}
+textarea{width:100%;height:160px;background:#0b1820;color:var(--ink);border:1px solid var(--line);border-radius:8px;font:12px monospace}
+input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
+.muted{color:var(--mute)}.warn{color:var(--warn)}.pos{color:#7fd69d}.neg{color:#ff8b7e}
+.tl{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(10,20,28,.95);border:1px solid var(--brass);border-radius:12px;padding:10px 14px;display:none}
+.tl.open{display:block}
+@media(max-width:700px){
+  #top{gap:6px;padding:6px 8px}#top h1{font-size:16px}#hud{font-size:12px;gap:8px;width:100%;margin:0}
+  #search{order:5;flex-basis:100%;max-width:none}
+  #panel{left:0;right:0;top:auto;bottom:0;width:100%;max-height:58%;border-radius:14px 14px 0 0}
+  #wars{max-width:60%}.legend{bottom:auto;top:10px;left:62px;font-size:11px}
+  #intro{left:62px;right:8px;transform:none;top:8px;padding:10px 12px}#intro h2{font-size:17px}#intro p{font-size:12.5px}#intro p.muted{display:none}
+  #intro~.legend,#main:has(#intro) .legend{display:none}
+}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="loading"><div><h1>世界征服</h1><div id="ldmsg">地図と統計データを読み込み中…</div><div class="meter"><i id="ldbar" style="width:3%"></i></div><div class="muted" id="ldbytes"></div></div></div>
+<div id="app">
+  <header id="top">
+    <h1>世界征服</h1>
+    <span id="date">----</span>
+    <div class="speed" id="speed" aria-label="速度">
+      <button data-s="0" title="一時停止">⏸</button><button data-s="1">1×</button><button data-s="2">2×</button><button data-s="3">4×</button><button data-s="4">8×</button>
+    </div>
+    <div id="search"><input id="q" type="search" placeholder="国家を検索（日本語・英語）" autocomplete="off" aria-label="国家検索"><div id="sres" role="listbox"></div></div>
+    <div id="hud"></div>
+  </header>
+  <nav id="modes" aria-label="表示モード"></nav>
+  <main id="main">
+    <canvas id="map" aria-label="世界地図"></canvas>
+    <div id="zoom"><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">－</button><button id="zfit" aria-label="全体表示" style="font-size:14px">全</button></div>
+    <div class="legend" id="legend"></div>
+    <div id="intro">
+      <h2>どの国で世界に挑みますか</h2>
+      <p>地図上の国をクリックするか、上の検索欄で国名を入力してください。国連加盟193か国を含む234の国家・地域すべてでプレイできます。</p>
+      <p class="muted">統計は World Bank・Natural Earth・Our World in Data の公開データ（実績値）で、欠けている項目はゲーム用推定値として区別して表示します。</p>
+      <div class="row"><label class="muted" style="align-self:center">AIの好戦度</label><select id="aggr"><option value="0">平和（AIは開戦しない）</option><option value="1" selected>低</option><option value="2.5">中</option><option value="5">高</option></select><button id="contBtn" style="display:none">続きから</button><button id="importBtn">セーブを読み込む</button></div>
+    </div>
+    <aside id="panel" aria-live="polite"></aside>
+    <div class="tl" id="tl"></div>
+  </main>
+  <footer id="ticker"><div id="wars"></div><div id="log">—</div><button id="menuBtn" style="flex:none">メニュー</button></footer>
+</div>
+<dialog id="dlg"></dialog>
+<script src="lib/d3-array.min.js"></script>
+<script src="lib/d3-geo.min.js"></script>
+<script src="lib/topojson-client.min.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

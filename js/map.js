@@ -229,32 +229,36 @@
       }
       const items = [];
       // 国名の位置: 元の位置の地域を失った国は、支配中の最大の地域に表示
-      const ids = this.opt.ids, best = {};
+      const ids = this.opt.ids, best = {}, maxFs = this.w < 600 ? 13 : 15;
       for (let i = 0; i < st.ctrl.length; i++) { const c = st.ctrl[i]; if (c < 0) continue; const a = this.opt.regions[i].area; if (!best[c] || a > best[c][1]) best[c] = [i, a]; }
       for (const id in this.labelPts) {
         const a = areaBy[id] || 0; if (a <= 0) continue;
-        const size = Math.min(26, Math.sqrt(a) / 95 * k * 2.1);
-        if (size < (light ? 9 : 7.5)) continue;
+        // raw は画面上の国の大きさの目安。文字は控えめな上限にし、国の幅に収まらない名前は拡大するまで出さない
+        const raw = Math.sqrt(a) / 95 * k * 2.1;
+        if (raw < (light ? 9 : 7.5)) continue;
+        const len = [...this.opt.countries[id].name].length;
+        const size = Math.min(maxFs, 9 + raw * 0.25, raw * 7.5 / len);
+        if (size < 9.5) continue;
         const ki = ids.indexOf(id), lr = this.labelRegion[id];
         const pt = lr != null && st.ctrl[lr] !== ki && best[ki] ? this.center[best[ki][0]] : this.labelPts[id];
         const [x, y] = toS(pt); if (x < -100 || y < -40 || x > this.w + 100 || y > this.h + 40) continue;
-        items.push({ id, size, x, y });
+        items.push({ id, size, raw, x, y });
       }
       items.sort((a, b) => b.size - a.size);
       const boxes = [];
       for (const it of items) {
         const name = this.opt.countries[it.id].name;
-        const fs = Math.max(10, it.size);
-        c.font = `700 ${fs}px ${T.font}`;
+        const fs = it.size;
+        c.font = `600 ${fs}px ${T.font}`;
         const tw = c.measureText(name).width;
-        const fl = it.size > 11 && !light ? this.flag(it.id) : null;
+        const fl = it.raw > 14 && !light ? this.flag(it.id) : null;
         const fw = fl ? fs * 1.2 : 0;
         const bx = [it.x - tw / 2 - fw / 2 - 2, it.y - fs / 2 - 2, it.x + tw / 2 + fw / 2 + 2, it.y + fs / 2 + 2];
         if (boxes.some(b => !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3]))) continue;
         boxes.push(bx);
         if (fl) { c.drawImage(fl, bx[0], it.y - fs * 0.45, fs * 1.2, fs * 0.9); c.strokeStyle = T.halo; c.lineWidth = 1; c.strokeRect(bx[0], it.y - fs * 0.45, fs * 1.2, fs * 0.9); }
         c.textBaseline = 'middle'; c.textAlign = 'left';
-        c.lineWidth = Math.max(2.5, fs / 5); c.strokeStyle = T.halo; c.strokeText(name, bx[0] + fw + 2, it.y);
+        c.lineWidth = 2.5; c.lineJoin = 'round'; c.strokeStyle = T.halo; c.strokeText(name, bx[0] + fw + 2, it.y);
         c.fillStyle = T.label; c.fillText(name, bx[0] + fw + 2, it.y);
       }
     }

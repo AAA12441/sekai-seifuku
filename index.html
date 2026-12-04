@@ -2,124 +2,402 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080c14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23080c14'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23d1a954' stroke-width='1.6'/%3E%3Cpath d='M16 8.5l1.8 5.1 5.4.1-4.3 3.3 1.6 5.2-4.5-3.1-4.5 3.1 1.6-5.2-4.3-3.3 5.4-.1z' fill='%23f0d48f'/%3E%3C/svg%3E">
 <title>世界征服 作戦地図</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho+B1:wght@700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 作戦司令室。落ち着いた暗色の机上に広げた世界地図と、真鍮色の計器
-   IDEA: 参謀本部の作戦地図。地図そのものが主役で、操作盤は縁に控える
-   PICTURE: 画面全体を占める動的な世界地図（戦線・占領斜線・点滅）
-   COLOUR and TYPE: 深い藍の海、くすんだ地図色、真鍮の差し色 / 見出し Shippori Mincho、本文 Noto Sans JP
-   LAYOUT: 全画面地図＋上部バー＋右パネル（スマホでは下部シート） */
-:root{color-scheme:dark;--bg:#0a141c;--panel:#111f29;--panel2:#172a36;--line:#2a4050;--ink:#ece6d8;--mute:#9fb0ba;--brass:#d6a54a;--blue:#3d7be0;--red:#d9483b;--green:#3fa66a;--gray:#8d969b;--warn:#e2b23c;--font:'Noto Sans JP',system-ui,sans-serif}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);overflow:hidden;-webkit-text-size-adjust:100%}
-button,select,input{font:inherit;color:inherit}
-button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
-button:hover{border-color:var(--brass)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
-button.pri{background:var(--brass);color:#1a1205;border-color:var(--brass);font-weight:700}
-button.danger{background:#5a1d18;border-color:var(--red)}
-button:disabled{opacity:.45;cursor:not-allowed}
-#app{position:fixed;inset:0;display:grid;grid-template-rows:auto auto 1fr auto}
-#top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:linear-gradient(#0e1b24,#0c1820);border-bottom:1px solid var(--line);flex-wrap:wrap}
-#top h1{font:800 19px/1 'Shippori Mincho B1',serif;margin:0;letter-spacing:.04em;color:var(--brass);white-space:nowrap}
-#date{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
-.speed{display:flex;gap:4px}.speed button{min-width:40px;padding:6px 8px}.speed button.on{border-color:var(--brass);color:var(--brass)}
-#search{position:relative;flex:1 1 180px;max-width:300px}
-#search input{width:100%;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1820}
-#sres{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-height:50vh;overflow:auto;display:none}
-#sres button{display:flex;gap:8px;align-items:center;width:100%;border:0;border-radius:0;background:none;text-align:left}
-#sres button:hover,#sres button.act{background:var(--panel2)}
-#hud{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-left:auto;font-size:13px}
-#hud b{font-variant-numeric:tabular-nums}
-#modes{display:flex;gap:4px;overflow-x:auto;padding:6px 10px;background:#0c1820;border-bottom:1px solid var(--line);scrollbar-width:thin}
-#modes button{flex:none;min-height:34px;padding:4px 10px;font-size:13px;border-radius:16px}
-#modes button.on{background:var(--brass);color:#1a1205;border-color:var(--brass);font-weight:700}
-#main{position:relative;overflow:hidden}
-#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-#panel{position:absolute;right:10px;top:10px;bottom:10px;width:min(430px,calc(100% - 20px));background:rgba(17,31,41,.97);border:1px solid var(--line);border-radius:12px;overflow:auto;display:none;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-#panel.open{display:block}
-#panel .hd{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
-#panel .hd h2{font:800 20px/1.2 'Shippori Mincho B1',serif;margin:0;flex:1}
-#panel .hd .x{min-width:40px;padding:4px}
-#panel .bd{padding:12px 14px 20px}
-.flag{width:36px;height:27px;object-fit:cover;border:1px solid #0006;border-radius:3px;background:#2a3b47;flex:none}
-.flag.sm{width:22px;height:16px}
-h3{font-size:14px;margin:16px 0 6px;color:var(--brass);border-bottom:1px solid var(--line);padding-bottom:4px}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 4px;border-bottom:1px solid #20323e;vertical-align:top;text-align:left}
-td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.k{display:inline-block;font-size:10.5px;line-height:1;padding:3px 5px;border-radius:4px;margin-left:4px;vertical-align:1px;white-space:nowrap}
-.k.actual{background:#1d4d33;color:#bff0cf}.k.derived{background:#1f3e57;color:#c3dcf2}.k.estimate{background:#5b4314;color:#ffe3a6}.k.game{background:#3b2f56;color:#ddd0ff}.k.forecast{background:#4a2c2c;color:#ffd0c8}
-.src{display:block;font-size:11px;color:var(--mute);line-height:1.35}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:3px 8px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>button{flex:1 1 auto}
-.bar{position:relative;height:18px;border-radius:9px;background:var(--red);overflow:hidden;margin:3px 0 8px}
-.bar i{position:absolute;inset:0 auto 0 0;background:var(--blue);transition:width .6s}
-.bar span{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 8px;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000}
-.meter{height:8px;background:#22343f;border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--warn)}
-.lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
-.fig{position:relative;height:150px;margin:6px 0 4px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
-.legend{position:absolute;left:10px;bottom:10px;background:rgba(10,20,28,.88);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;max-width:calc(100% - 20px)}
-.legend .sw{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.legend .grad{height:10px;width:180px;max-width:100%;border-radius:3px}
-#zoom{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px}#zoom button{width:44px;height:44px;padding:0;font-size:20px}
-#ticker{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#0c1820;border-top:1px solid var(--line);min-height:46px;overflow:hidden}
-#wars{display:flex;gap:6px;overflow-x:auto;flex:none;max-width:55%}
-#wars button{flex:none;min-height:34px;padding:3px 10px;font-size:12px;border-color:var(--red)}
-#log{flex:1;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#intro{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(17,31,41,.96);border:1px solid var(--brass);border-radius:12px;padding:14px 18px;max-width:min(560px,calc(100% - 20px));box-shadow:0 10px 40px rgba(0,0,0,.5)}
-#intro h2{font:800 22px/1.2 'Shippori Mincho B1',serif;margin:0 0 6px;color:var(--brass)}
-#intro p{margin:4px 0;font-size:13.5px}
-#intro.min p,#intro.min h2{display:none}#intro.min{padding:6px 10px}
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:100;text-align:center}
-#loading h1{font:800 34px/1.1 'Shippori Mincho B1',serif;color:var(--brass);margin:0 0 10px}
-#loading .meter{width:260px;margin:12px auto}
-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--brass);border-radius:12px;max-width:min(520px,calc(100% - 24px));padding:16px}
-dialog::backdrop{background:#000a}
-textarea{width:100%;height:160px;background:#0b1820;color:var(--ink);border:1px solid var(--line);border-radius:8px;font:12px monospace}
-input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
-.muted{color:var(--mute)}.warn{color:var(--warn)}.pos{color:#7fd69d}.neg{color:#ff8b7e}
-.tl{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(10,20,28,.95);border:1px solid var(--brass);border-radius:12px;padding:10px 14px;display:none}
-.tl.open{display:block}
-@media(max-width:700px){
-  #top{gap:6px;padding:6px 8px}#top h1{font-size:16px}#hud{font-size:12px;gap:8px;width:100%;margin:0}
-  #search{order:5;flex-basis:100%;max-width:none}
-  #panel{left:0;right:0;top:auto;bottom:0;width:100%;max-height:58%;border-radius:14px 14px 0 0}
-  #wars{max-width:60%}.legend{bottom:auto;top:10px;left:62px;font-size:11px}
-  #intro{left:62px;right:8px;transform:none;top:8px;padding:10px 12px}#intro h2{font-size:17px}#intro p{font-size:12.5px}#intro p.muted{display:none}
-  #intro~.legend,#main:has(#intro) .legend{display:none}
+/* デザイン: MERIDIAN と同じ系統。暗い紺の地に、自国＝青・敵＝赤・味方＝緑・注目＝金。
+   数値は等幅数字（JetBrains Mono）、欧文見出しは Cinzel、本文は Manrope＋Zen Kaku Gothic New。
+   PC: 左に縦ナビ／上に国家の帯と時間操作／地図が主役で右に詳細パネル。
+   スマホ(〜900px): 下部タブ（地図・自国・戦況・検索・メニュー）、詳細は下からのシート。 */
+:root{
+  color-scheme:dark;
+  --bg:#080c14;--bg-2:#0b111c;--panel:#111822;--panel-2:#161f2c;--panel-3:#1c2636;
+  --line:#1f2a3a;--line-2:#2a374b;
+  --text:#edf1f7;--sub:#8a9ab2;--mute:#7d8ba0;
+  --up:#1ec98f;--up-dim:rgba(30,201,143,.12);--down:#f04a5d;--down-dim:rgba(240,74,93,.12);
+  --gold:#d1a954;--gold-2:#f0d48f;--gold-dim:rgba(209,169,84,.14);--blue:#5b8def;--blue-dim:rgba(91,141,239,.16);
+  --r-1:3px;--r-2:6px;
+  --sans:'Manrope','Zen Kaku Gothic New','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI','Noto Sans JP',Meiryo,system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+  --display:'Cinzel','Times New Roman',serif;
+  --side:224px;--top:64px;--bnav:0px;
+  /* 旧名（app.js 内の参照用） */
+  --brass:var(--gold);--red:var(--down);--green:var(--up);--warn:var(--gold-2);--ink:var(--text);
 }
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans);overflow:hidden;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+button,select,input,textarea{font:inherit;color:inherit}
+a{color:var(--gold)}
+::selection{background:var(--gold-dim)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== ボタン ===== */
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:var(--r-1);border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);cursor:pointer;font-weight:600;font-size:13px;transition:background .12s,border-color .12s,color .12s,transform .08s}
+button:hover:not(:disabled){background:var(--panel-3);border-color:#3a4a63}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.42;cursor:not-allowed}
+button svg{width:15px;height:15px}
+button.pri{background:linear-gradient(180deg,#e0bb67,#b58c3b);border-color:#b58c3b;color:#1a1205}
+button.pri:hover:not(:disabled){background:linear-gradient(180deg,#f0cd7a,#c49a46);border-color:#c49a46}
+button.danger{color:var(--down);border-color:rgba(240,74,93,.45);background:var(--down-dim)}
+button.danger:hover:not(:disabled){background:rgba(240,74,93,.2);border-color:var(--down)}
+button.lg{min-height:44px;font-size:14px;padding:0 20px}
+button.block{width:100%}
+button.ghost{background:none}
+.icon-btn{width:36px;padding:0;background:none;border-color:transparent;color:var(--sub)}
+.icon-btn:hover:not(:disabled){color:var(--text)}
+
+/* ===== 骨組み ===== */
+#app{position:fixed;inset:0;display:grid;grid-template-columns:var(--side) 1fr}
+.side{background:var(--bg-2);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 10px 12px;gap:2px;overflow-y:auto;scrollbar-width:thin}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.brand-mark{width:30px;height:30px}
+.brand-name{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.06em;line-height:1.1;white-space:nowrap}
+.brand-sub{font-size:11px;color:var(--sub)}
+.nav-group{font-size:11px;color:var(--mute);padding:14px 10px 4px}
+.nav-item{justify-content:flex-start;gap:10px;min-height:34px;padding:0 10px;border:0;background:none;color:var(--sub);font-size:13px;position:relative;text-align:left}
+.nav-item svg{width:16px;height:16px}
+.nav-item:hover:not(:disabled){color:var(--text);background:var(--panel)}
+.nav-item.on{color:var(--text);background:var(--panel-2)}
+.nav-item.on::before{content:'';position:absolute;left:-10px;top:6px;bottom:6px;width:2px;background:var(--gold)}
+.nav-item .badge{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--down)}
+.side-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--line);font-size:11px;color:var(--mute);line-height:1.6}
+.main{display:flex;flex-direction:column;min-height:0}
+
+/* ===== 上部の帯 ===== */
+.topbar{position:relative;z-index:30;padding-top:env(safe-area-inset-top);background:rgba(8,12,20,.92);border-bottom:1px solid var(--line)}
+.topbar-inner{display:flex;align-items:stretch;min-height:var(--top);padding:0 20px}
+.tb-total{display:flex;align-items:center;gap:12px;padding-right:20px;margin-right:6px;border-right:1px solid var(--line);min-width:220px}
+.tb-total .label{font-size:11px;color:var(--sub);display:flex;gap:8px;align-items:center;white-space:nowrap}
+.tb-total .value{font-family:var(--mono);font-size:22px;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tb-nation{padding:0;border:0;background:none;min-height:0;border-radius:2px}
+.tb-nation .flag{width:40px;height:30px}
+.rank-chip{font-size:11px;color:var(--gold);border:1px solid rgba(209,169,84,.4);padding:0 6px;border-radius:2px;line-height:16px}
+.tb-stats{display:flex;flex:1;overflow-x:auto;scrollbar-width:none}
+.tb-stats::-webkit-scrollbar{display:none}
+.tb-stat{flex:none;display:flex;flex-direction:column;justify-content:center;padding:0 14px;white-space:nowrap}
+.tb-stat .label{font-size:11px;color:var(--sub)}
+.tb-stat .value{font-family:var(--mono);font-size:13.5px;font-variant-numeric:tabular-nums}
+.tb-clock{display:flex;align-items:center;gap:10px;padding-left:16px;border-left:1px solid var(--line)}
+.clock-day{font-family:var(--mono);font-size:12px;color:var(--sub);text-align:right;line-height:1.3;white-space:nowrap}
+.clock-day b{display:block;color:var(--text);font-weight:500;font-size:13px}
+.speed{display:flex;border:1px solid var(--line-2);border-radius:var(--r-1);overflow:hidden}
+.speed button{min-height:32px;min-width:36px;padding:0 8px;background:none;border:0;border-radius:0;color:var(--sub);font-family:var(--mono);font-size:11.5px;font-weight:500}
+.speed button+button{border-left:1px solid var(--line-2)}
+.speed button.on{background:var(--panel-3);color:var(--text)}
+.speed button[data-s="0"].on{color:var(--gold-2)}
+.speed svg{width:13px;height:13px}
+#search{position:relative;align-self:center;width:230px;margin:0 14px 0 8px}
+#search input{width:100%;height:36px;font-size:13px;padding:0 10px 0 32px;border-radius:var(--r-1);border:1px solid var(--line-2);background:var(--bg-2);outline:none}
+#search input:focus{border-color:var(--gold)}
+#search>svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--sub);pointer-events:none}
+#sres{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:var(--panel-2);border:1px solid var(--line-2);border-radius:var(--r-2);box-shadow:0 10px 28px rgba(0,0,0,.45);max-height:50vh;overflow:auto;display:none;padding:4px}
+#sres button{display:flex;gap:10px;justify-content:flex-start;width:100%;min-height:40px;border:0;background:none;text-align:left;font-weight:500}
+#sres button:hover,#sres button.act{background:var(--panel-3)}
+#sres button.act{box-shadow:inset 3px 0 0 var(--gold)}
+
+/* ===== 表示モードのタブ ===== */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:var(--bg-2);padding:0 12px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:38px;border:0;border-radius:0;background:none;padding:0 12px;color:var(--sub);font-size:13px;position:relative;white-space:nowrap}
+.tabs button:hover:not(:disabled){background:none;color:var(--text)}
+.tabs button.on{color:var(--text)}
+.tabs button.on::after{content:'';position:absolute;left:10px;right:10px;bottom:0;height:2px;background:var(--gold)}
+
+/* ===== 地図 ===== */
+#main{position:relative;flex:1;overflow:hidden;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#zoom{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;border:1px solid var(--line-2);border-radius:var(--r-1);overflow:hidden;background:rgba(11,17,28,.92)}
+#zoom button{width:38px;min-height:38px;padding:0;border:0;border-radius:0;background:none;font-size:18px;color:var(--sub);font-family:var(--mono)}
+#zoom button:hover{color:var(--text);background:var(--panel-3)}
+#zoom button+button{border-top:1px solid var(--line-2)}
+.legend{position:absolute;left:12px;bottom:12px;background:rgba(11,17,28,.92);border:1px solid var(--line);border-radius:var(--r-2);padding:8px 12px;font-size:12px;color:var(--sub);max-width:min(420px,calc(100% - 24px));line-height:1.7}
+.legend .sw{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend .grad{height:8px;width:200px;max-width:100%;border-radius:2px}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;color:var(--sub)}
+.lbl b{font-family:var(--mono);font-weight:500;color:var(--text)}
+
+/* ===== 開始前の案内 ===== */
+#intro{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:min(560px,calc(100% - 140px));background:rgba(17,24,34,.96);border:1px solid var(--line-2);border-top:2px solid var(--gold);border-radius:var(--r-2);padding:16px 18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#intro .eyebrow{font-family:var(--display);font-size:11px;letter-spacing:.14em;color:var(--gold)}
+#intro h2{font-size:19px;line-height:1.35;margin:2px 0 6px}
+#intro p{font-size:13px;color:var(--sub)}
+#intro .opts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+#intro .opts .lab{font-size:12px;color:var(--sub)}
+#intro .opts .sp{flex:1}
+#intro.min .eyebrow,#intro.min h2,#intro.min p{display:none}
+#intro.min{padding:8px 12px;left:62px;transform:none;width:auto;border-top-width:1px}#intro.min .opts{margin-top:0}#intro.min .sp{display:none}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r-1);overflow:hidden;background:var(--bg-2)}
+.seg button{min-height:32px;border:0;border-radius:0;background:none;padding:0 12px;font-size:12px;color:var(--sub)}
+.seg button+button{border-left:1px solid var(--line-2)}
+.seg button.on{background:var(--panel-3);color:var(--text)}
+
+/* ===== 詳細パネル ===== */
+#panel{position:absolute;right:12px;top:12px;bottom:12px;width:min(430px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-2);overflow:auto;display:none;box-shadow:0 20px 60px rgba(0,0,0,.5);scrollbar-width:thin}
+#panel.open{display:block}
+#panel .hd{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:10px 8px 10px 14px;min-height:56px;background:var(--panel);border-bottom:1px solid var(--line)}
+#panel .hd .ttl{flex:1}
+#panel .hd h2{font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+#panel .hd .sub{font-size:11.5px;color:var(--sub);font-family:var(--mono)}
+#panel .bd{padding:14px 14px 24px}
+#panel .bd>p{margin:8px 0;font-size:13px}
+.flag{width:40px;height:30px;object-fit:cover;border:1px solid #0008;border-radius:2px;background:var(--panel-3)}
+.flag.sm{width:22px;height:16px}
+h3{font-size:12px;font-weight:600;color:var(--sub);margin:20px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+th{font-size:11.5px;font-weight:600;color:var(--sub)}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.k,.tag{display:inline-flex;align-items:center;font-size:11px;line-height:16px;padding:0 6px;border-radius:2px;background:var(--panel-3);color:var(--sub);white-space:nowrap}
+.k{margin-left:6px;vertical-align:1px;font-size:10.5px}
+.k.actual,.tag.pos{background:var(--up-dim);color:var(--up)}
+.k.derived,.tag.blue{background:var(--blue-dim);color:#8fb0ff}
+.k.estimate,.tag.gold{background:var(--gold-dim);color:var(--gold)}
+.k.game{background:rgba(154,106,214,.16);color:#c3a6f0}
+.k.forecast,.tag.neg{background:var(--down-dim);color:var(--down)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.src{display:block;font-size:11px;color:var(--mute);line-height:1.4;margin-top:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;background:none;border:1px solid var(--line-2);font-size:12px;font-weight:500;color:var(--sub);white-space:nowrap}
+button.chip:hover:not(:disabled){color:var(--text);border-color:var(--gold);background:var(--gold-dim)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.row>button{flex:1 1 auto}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r-2);background:var(--bg-2);margin:12px 0;overflow:hidden}
+.kpi{padding:10px 12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpi:nth-child(2n){border-right:0}
+.kpi:nth-last-child(-n+2):nth-child(odd),.kpi:last-child{border-bottom:0}
+.kpi .label{font-size:11.5px;color:var(--sub)}
+.kpi .value{font-family:var(--mono);font-size:17px;font-variant-numeric:tabular-nums;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .delta{font-family:var(--mono);font-size:11.5px;color:var(--sub)}
+.sw-list{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:13px}
+.sw-list li{display:flex;gap:8px;align-items:baseline}
+.sw-list .tag{width:20px;justify-content:center;font-family:var(--mono);flex:none}
+.alloc{display:flex;height:8px;border-radius:2px;overflow:hidden;background:var(--panel-3);margin:4px 0 8px}
+.alloc i{display:block;height:100%}
+.alloc-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--sub)}
+.alloc-leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.alloc-leg b{font-family:var(--mono);font-weight:500;color:var(--text);margin-left:4px}
+details.grp{border:1px solid var(--line);border-radius:var(--r-2);margin-top:8px;background:var(--bg-2)}
+details.grp>summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;cursor:pointer;font-size:13px;font-weight:600;list-style:none}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:'';width:6px;height:6px;border-right:1.5px solid var(--sub);border-bottom:1.5px solid var(--sub);transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+details.grp[open]>summary::before{transform:rotate(45deg)}
+details.grp>summary .cnt{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--mute);font-family:var(--mono)}
+details.grp>table{border-top:1px solid var(--line)}
+details.grp td{padding-left:12px;padding-right:12px}
+.note{font-size:12px;color:var(--mute);line-height:1.6}
+.bar{position:relative;height:20px;border-radius:2px;background:var(--down);overflow:hidden;margin:4px 0 10px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--blue);transition:width .6s}
+.bar span{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 8px;font-size:11px;font-weight:700;text-shadow:0 1px 2px #0009}
+.meter{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:4px 0 10px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#8c6c2c,var(--gold-2));transition:width .4s}
+.fig{position:relative;height:150px;margin:6px 0 4px;border:1px solid var(--line);border-radius:var(--r-2);background:var(--bg-2)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+input[type=range]{width:100%;accent-color:var(--gold);min-height:32px;margin:0 0 6px}
+.list{display:grid;gap:6px}
+.list-item{display:block;width:100%;min-height:0;padding:10px 12px;text-align:left;font-weight:500;background:var(--bg-2);border-color:var(--line);border-radius:var(--r-2)}
+.list-item .t{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.list-item .s{font-size:11.5px;color:var(--sub);font-family:var(--mono)}
+.list-item .bar{height:6px;margin:8px 0 0}.list-item .bar span{display:none}
+.news{list-style:none;margin:0;padding:0}
+.news li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.news li:last-child{border-bottom:0}
+.news time{font-family:var(--mono);font-size:11.5px;color:var(--sub);padding-top:1px}
+.empty{padding:28px 12px;text-align:center;color:var(--sub);font-size:13px}
+
+/* ===== 下の帯（戦争・出来事） ===== */
+#ticker{display:flex;gap:10px;align-items:center;padding:0 12px;background:var(--bg-2);border-top:1px solid var(--line);min-height:40px;overflow:hidden}
+#wars{display:flex;gap:6px;overflow-x:auto;flex:none;max-width:55%;scrollbar-width:none}
+#wars button{flex:none;min-height:28px;padding:0 10px;font-size:12px;color:var(--down);border-color:rgba(240,74,93,.4);background:var(--down-dim)}
+#log{flex:1;min-height:40px;justify-content:flex-start;padding:0;border:0;background:none;font-size:12.5px;font-weight:400;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-align:left}
+#log:hover:not(:disabled){background:none;color:var(--text)}
+#date2{display:none;flex:none;font-size:12px;color:var(--gold-2)}
+
+/* ===== 通知 ===== */
+.toasts{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100% - 120px));pointer-events:none}
+.toast{background:var(--panel-2);border:1px solid var(--line-2);border-left:3px solid var(--sub);border-radius:var(--r-1);padding:9px 12px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.45);animation:toastIn .22s ease-out}
+.toast.pos{border-left-color:var(--up)}.toast.neg{border-left-color:var(--down)}.toast.gold{border-left-color:var(--gold)}
+.toast .s{color:var(--sub);font-size:11.5px;font-family:var(--mono)}
+@keyframes toastIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+
+/* ===== 年表 ===== */
+.tl{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;background:rgba(17,24,34,.97);border:1px solid var(--line-2);border-top:2px solid var(--gold);border-radius:var(--r-2);padding:10px 14px;display:none;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.tl.open{display:block}
+.tl button{min-height:30px;padding:0 10px;font-size:12px}
+.tl #tlDate{font-size:15px}
+
+/* ===== ダイアログ ===== */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line-2);border-radius:var(--r-2);width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(3,5,9,.6)}
+dialog h3{font-size:15px;color:var(--text);margin:0 0 12px;padding-bottom:12px}
+dialog p{font-size:13px;margin:8px 0}
+dialog .row[style*=column] button{justify-content:flex-start;min-height:44px}
+textarea{width:100%;height:160px;background:var(--bg-2);color:var(--text);border:1px solid var(--line-2);border-radius:var(--r-1);font:12px var(--mono);padding:8px}
+input[type=file]{font-size:12px;margin-top:8px;max-width:100%}
+.menu-list{display:grid;gap:4px}
+.menu-list button{justify-content:flex-start;gap:12px;min-height:46px;border:0;background:none;font-size:14px;font-weight:500}
+.menu-list button:hover:not(:disabled){background:var(--panel-2)}
+.menu-list svg{width:17px;height:17px;color:var(--sub)}
+.menu-list hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+
+/* ===== 読み込み ===== */
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:100;text-align:center}
+#loading .brand-mark{width:56px;height:56px}
+#loading h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.1em;margin:14px 0 2px}
+#loading .jp{color:var(--sub);font-size:13px;margin-bottom:22px}
+#loading .meter{width:260px;margin:12px auto 8px}
+#ldmsg{font-size:13px}#ldbytes{font-family:var(--mono);font-size:11.5px;color:var(--mute);min-height:18px}
+
+.muted,.mute{color:var(--sub)}.warn{color:var(--gold-2)}.pos{color:var(--up)}.neg{color:var(--down)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.bottom-nav{display:none}
+
+@media(max-width:1640px){.tb-stat.opt{display:none}}
+@media(max-width:1280px){#search{width:190px}}
+@media(max-width:1080px){#search{display:none}.search-open #search,.phase-select #search{display:block}}
+
+/* ===== スマホ ===== */
+@media(max-width:900px){
+  :root{--top:56px;--bnav:calc(54px + env(safe-area-inset-bottom))}
+  #app{grid-template-columns:1fr;padding-bottom:var(--bnav)}
+  .side{display:none}
+  .topbar-inner{padding:8px 12px;flex-wrap:wrap;align-items:center;row-gap:8px;min-height:var(--top)}
+  .tb-total{flex:1;min-width:0;padding-right:10px;margin:0;border-right:0;gap:10px}
+  .tb-total .value{font-size:18px;overflow:hidden;text-overflow:ellipsis}
+  .tb-total .label{overflow:hidden}
+  .tb-nation .flag{width:34px;height:25px}
+  .tb-stats{display:none}
+  .tb-clock{padding-left:0;border-left:0}
+  .clock-day{display:none}
+  .speed button{min-height:38px;min-width:34px;padding:0 6px}
+  #search{display:none;order:9;flex-basis:100%;width:auto;margin:0}
+  #search input{height:42px;font-size:16px}
+  .tabs{padding:0 4px}.tabs button{min-height:40px}
+  #zoom{left:8px;top:8px}#zoom button{width:42px;min-height:42px}
+  .legend{left:58px;right:8px;top:8px;bottom:auto;max-width:none;font-size:11px;padding:6px 10px;line-height:1.6}
+  .legend .grad{width:100%}
+  #intro{left:8px;right:8px;top:auto;bottom:8px;width:auto;transform:none;padding:12px 14px}
+  #intro h2{font-size:16px}#intro p{font-size:12.5px}#intro p.more{display:none}
+  #intro.min{display:none}
+  #panel{left:0;right:0;top:auto;bottom:0;width:100%;max-height:66%;border-radius:12px 12px 0 0;border-width:1px 0 0;animation:sheetUp .2s ease-out}
+  #panel .hd{padding-top:14px}
+  #panel .hd::before{content:'';position:absolute;left:50%;top:5px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line-2)}
+  @keyframes sheetUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+  .icon-btn{width:44px;min-height:44px}
+  #ticker{min-height:34px;padding:0 12px}#wars{display:none}#log{min-height:34px;font-size:12px}.phase-play #date2{display:block}
+  .toasts{left:58px;right:8px;top:8px;width:auto;transform:none}
+  .tl{left:8px;right:8px;bottom:8px}
+  .bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(11,17,28,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .bottom-nav button{position:relative;flex-direction:column;gap:2px;min-height:54px;padding:6px 0;border:0;border-radius:0;background:none;font-size:10.5px;font-weight:500;color:var(--sub)}
+  .bottom-nav button:hover:not(:disabled){background:none}
+  .bottom-nav svg{width:20px;height:20px}
+  .bottom-nav .on{color:var(--gold-2)}
+  .bottom-nav .badge{position:absolute;top:5px;left:calc(50% + 6px);min-width:16px;padding:0 4px;border-radius:999px;background:var(--down);color:#1a0306;font:500 10px/16px var(--mono)}
+  .bottom-nav .badge:empty{display:none}
+  dialog{margin-bottom:0;width:100%;max-width:100%;border-radius:12px 12px 0 0;border-width:1px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation:none!important}}
 </style>
 </head>
 <body>
-<div id="loading"><div><h1>世界征服</h1><div id="ldmsg">地図と統計データを読み込み中…</div><div class="meter"><i id="ldbar" style="width:3%"></i></div><div class="muted" id="ldbytes"></div></div></div>
-<div id="app">
-  <header id="top">
-    <h1>世界征服</h1>
-    <span id="date">----</span>
-    <div class="speed" id="speed" aria-label="速度">
-      <button data-s="0" title="一時停止">⏸</button><button data-s="1">1×</button><button data-s="2">2×</button><button data-s="3">4×</button><button data-s="4">8×</button>
-    </div>
-    <div id="search"><input id="q" type="search" placeholder="国家を検索（日本語・英語）" autocomplete="off" aria-label="国家検索"><div id="sres" role="listbox"></div></div>
-    <div id="hud"></div>
-  </header>
-  <nav id="modes" aria-label="表示モード"></nav>
-  <main id="main">
-    <canvas id="map" aria-label="世界地図"></canvas>
-    <div id="zoom"><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">－</button><button id="zfit" aria-label="全体表示" style="font-size:14px">全</button></div>
-    <div class="legend" id="legend"></div>
-    <div id="intro">
-      <h2>どの国で世界に挑みますか</h2>
-      <p>地図上の国をクリックするか、上の検索欄で国名を入力してください。国連加盟193か国を含む234の国家・地域すべてでプレイできます。</p>
-      <p class="muted">統計は World Bank・Natural Earth・Our World in Data の公開データ（実績値）で、欠けている項目はゲーム用推定値として区別して表示します。</p>
-      <div class="row"><label class="muted" style="align-self:center">AIの好戦度</label><select id="aggr"><option value="0">平和（AIは開戦しない）</option><option value="1" selected>低</option><option value="2.5">中</option><option value="5">高</option></select><button id="contBtn" style="display:none">続きから</button><button id="importBtn">セーブを読み込む</button></div>
-    </div>
-    <aside id="panel" aria-live="polite"></aside>
-    <div class="tl" id="tl"></div>
-  </main>
-  <footer id="ticker"><div id="wars"></div><div id="log">—</div><button id="menuBtn" style="flex:none">メニュー</button></footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-mark" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13.5" fill="none" stroke="#d1a954" stroke-width="1.6"/><ellipse cx="16" cy="16" rx="6" ry="13.5" fill="none" stroke="#d1a954" stroke-width="1.2" opacity=".7"/><path d="M2.5 16h27M5 9h22M5 23h22" stroke="#d1a954" stroke-width="1.2" opacity=".7"/><path d="M16 6.5l2.2 6.4 6.8.1-5.4 4.1 2 6.5-5.6-3.9-5.6 3.9 2-6.5-5.4-4.1 6.8-.1z" fill="#f0d48f"/></symbol>
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/></symbol>
+  <symbol id="i-gov" viewBox="0 0 24 24"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></symbol>
+  <symbol id="i-war" viewBox="0 0 24 24"><path d="M4 4l11 11M20 4 9 15M13 17l4 3M11 17l-4 3M15 15l2 2M9 15l-2 2"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8 9h8M8 12.5h8M8 16h5"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 14v6h14v-6"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 14v6h14v-6"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke-width="2.4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 3.5 2 3.5H6"/></symbol>
+  </g>
+</defs></svg>
+
+<div id="loading"><div>
+  <svg class="brand-mark"><use href="#i-mark"/></svg>
+  <h1>SEKAI SEIFUKU</h1><div class="jp">世界征服 作戦地図</div>
+  <div id="ldmsg">地図と統計データを読み込み中…</div><div class="meter"><i id="ldbar" style="width:3%"></i></div><div id="ldbytes"></div>
+</div></div>
+
+<div id="app" class="phase-select">
+  <aside class="side" aria-label="メニュー">
+    <div class="brand"><svg class="brand-mark"><use href="#i-mark"/></svg><div><div class="brand-name">SEKAI SEIFUKU</div><div class="brand-sub">世界征服 作戦地図</div></div></div>
+    <div class="nav-group">司令部</div>
+    <button class="nav-item on" data-nav="map"><svg><use href="#i-map"/></svg>地図</button>
+    <button class="nav-item" data-nav="gov" data-play disabled><svg><use href="#i-gov"/></svg>政府・予算</button>
+    <button class="nav-item" data-nav="wars" data-play disabled><svg><use href="#i-war"/></svg>戦況<span class="badge" data-warbadge></span></button>
+    <button class="nav-item" data-nav="news" data-play disabled><svg><use href="#i-news"/></svg>出来事</button>
+    <button class="nav-item" data-nav="tl" data-play disabled><svg><use href="#i-time"/></svg>年表</button>
+    <button class="nav-item" data-nav="sum" data-play disabled><svg><use href="#i-book"/></svg>記録・総括</button>
+    <div class="nav-group">セーブ</div>
+    <button class="nav-item" data-nav="save" data-play disabled><svg><use href="#i-save"/></svg>このブラウザに保存</button>
+    <button class="nav-item" data-nav="export" data-play disabled><svg><use href="#i-out"/></svg>書き出す</button>
+    <button class="nav-item" data-nav="import"><svg><use href="#i-in"/></svg>読み込む</button>
+    <div class="nav-group">設定・情報</div>
+    <button class="nav-item" data-nav="light"><svg><use href="#i-bolt"/></svg><span id="lightLbl">軽量表示</span></button>
+    <button class="nav-item" data-nav="src"><svg><use href="#i-db"/></svg>データ出典</button>
+    <div class="side-foot">統計は World Bank・Natural Earth・Our World in Data の公開データ。戦闘結果は抽象的なゲーム用数値です。</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar"><div class="topbar-inner">
+      <div class="tb-total" id="tbTotal"></div>
+      <div class="tb-stats" id="hud"></div>
+      <div id="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="国家を検索（日本語・英語）" autocomplete="off" aria-label="国家検索"><div id="sres" role="listbox"></div></div>
+      <div class="tb-clock">
+        <div class="clock-day">ゲーム内日付<b id="date">----</b></div>
+        <div class="speed" id="speed" role="group" aria-label="時間の速度">
+          <button data-s="0" aria-label="一時停止" title="一時停止（スペースキー）" disabled><svg><use href="#i-pause"/></svg></button><button data-s="1" disabled>1×</button><button data-s="2" disabled>2×</button><button data-s="3" disabled>4×</button><button data-s="4" disabled>8×</button>
+        </div>
+      </div>
+    </div></header>
+    <nav id="modes" class="tabs" aria-label="地図の表示モード"></nav>
+    <main id="main">
+      <canvas id="map" aria-label="世界地図"></canvas>
+      <div id="zoom"><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">－</button><button id="zfit" aria-label="全体表示" title="全体表示" style="font-size:12px">全</button></div>
+      <div class="legend" id="legend"></div>
+      <div id="intro">
+        <div class="eyebrow">CHOOSE YOUR NATION</div>
+        <h2>どの国で世界に挑みますか</h2>
+        <p>地図の国をタップするか、検索で国名を入力してください。国連加盟193か国を含む234の国家・地域すべてでプレイできます。</p>
+        <p class="more">統計は公開データの実績値で、欠けている項目はゲーム用の推定値として区別して表示します。</p>
+        <div class="opts">
+          <span class="lab">AIの好戦度</span>
+          <div class="seg" id="aggr" role="group" aria-label="AIの好戦度"><button data-v="0" title="AIは開戦しない">平和</button><button data-v="1" class="on">低</button><button data-v="2.5">中</button><button data-v="5">高</button></div>
+          <span class="sp"></span>
+          <button id="contBtn" class="pri" style="display:none">続きから</button><button id="importBtn" class="ghost">セーブを読み込む</button>
+        </div>
+      </div>
+      <aside id="panel" aria-live="polite"></aside>
+      <div class="tl" id="tl"></div>
+      <div class="toasts" id="toasts" aria-live="polite"></div>
+    </main>
+    <footer id="ticker"><span id="date2" class="num" aria-hidden="true"></span><div id="wars"></div><button id="log" title="出来事の一覧を開く">—</button></footer>
+  </div>
+
+  <nav class="bottom-nav" id="bnav" aria-label="メインメニュー">
+    <button data-nav="map" class="on"><svg><use href="#i-map"/></svg>地図</button>
+    <button data-nav="gov" data-play disabled><svg><use href="#i-flag"/></svg>自国</button>
+    <button data-nav="wars" data-play disabled><svg><use href="#i-war"/></svg>戦況<span class="badge" data-warbadge></span></button>
+    <button data-nav="search"><svg><use href="#i-search"/></svg>検索</button>
+    <button data-nav="menu"><svg><use href="#i-menu"/></svg>メニュー</button>
+  </nav>
 </div>
 <dialog id="dlg"></dialog>
 <script src="lib/d3-array.min.js"></script>

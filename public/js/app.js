@@ -6,8 +6,8 @@
   const G = { mode: 'political', phase: 'select', nations: [], wars: [], pacts: [], events: [], occ: new Map(), speed: 0, panel: null, hist: null, warHist: new Map() };
   const KIND = { actual: '実績', derived: '算出', estimate: '推定', game: 'ゲーム', forecast: '予測' };
   const PAL = ['#c9b98f', '#a9c08f', '#d7a97e', '#93b0c6', '#c7a3b8', '#b9c99a', '#dcc67a', '#a9a7cc', '#9ec4b0'];
-  const CAT = { me: '#3d7be0', ally: '#3fa66a', enemy: '#d9483b', neutral: '#8d969b', none: '#59636a' };
-  const THEME = { bg: '#0a141c', ocean: '#16324a', grat: 'rgba(160,200,230,.07)', admin: 'rgba(25,30,35,.28)', coast: 'rgba(10,25,40,.75)', border: 'rgba(20,20,22,.9)', ctrl: '#1b1b1b', prewar: 'rgba(255,255,255,.85)', front: '#ffdf6e', frontGlow: 'rgba(255,90,40,.55)', label: '#1c1a16', halo: 'rgba(245,240,228,.85)', city: '#2a2a2a', cityText: '#1c1a16', capital: '#b8202a', hl: '#ffffff', sel: '#ffd76a', font: "'Noto Sans JP',sans-serif" };
+  const CAT = { me: '#5b8def', ally: '#1ec98f', enemy: '#f04a5d', neutral: '#8792a2', none: '#4d5766' };
+  const THEME = { bg: '#080c14', ocean: '#0f1c2e', grat: 'rgba(140,170,220,.07)', admin: 'rgba(25,30,35,.28)', coast: 'rgba(6,14,26,.8)', border: 'rgba(20,20,22,.9)', ctrl: '#1b1b1b', prewar: 'rgba(255,255,255,.85)', front: '#f0d48f', frontGlow: 'rgba(240,74,93,.55)', label: '#1c1a16', halo: 'rgba(245,240,228,.85)', city: '#2a2a2a', cityText: '#1c1a16', capital: '#b8202a', hl: '#ffffff', sel: '#f0d48f', font: "'Manrope','Zen Kaku Gothic New','Noto Sans JP',sans-serif" };
   const MODES = [
     ['political', '政治'], ['war', '戦況'], ['economy', '経済'], ['gdp', 'GDP'], ['population', '人口'], ['diplomacy', '外交関係'], ['alliance', '同盟'],
     ['resources', '資源'], ['industry', '産業'], ['trade', '貿易'], ['stability', '安定度'], ['tech', '技術力'], ['compare', '開戦前との比較'],
@@ -150,13 +150,23 @@
   }
 
   // ---------- UI ----------
+  const ico = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const kpi = (l, v, d = '') => `<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div>${d ? `<div class="delta">${d}</div>` : ''}</div>`;
+  function setMode(k) {
+    G.mode = k;
+    $('#modes').querySelectorAll('button').forEach(x => { const on = x.dataset.m === k; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); if (on) x.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+    legend(); G.map.redraw();
+  }
   function setupUI() {
-    $('#modes').innerHTML = MODES.map(([k, l]) => `<button data-m="${k}" class="${k === G.mode ? 'on' : ''}">${l}</button>`).join('');
-    $('#modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; G.mode = b.dataset.m; $('#modes').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); legend(); G.map.redraw(); };
+    G.aggr = 1;
+    $('#modes').innerHTML = MODES.map(([k, l]) => `<button data-m="${k}" class="${k === G.mode ? 'on' : ''}" aria-pressed="${k === G.mode}">${l}</button>`).join('');
+    $('#modes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
     $('#speed').onclick = e => { const b = e.target.closest('button'); if (!b || G.phase !== 'play') return; setSpeed(+b.dataset.s); };
     $('#zin').onclick = () => G.map.zoomBy(1.6); $('#zout').onclick = () => G.map.zoomBy(1 / 1.6); $('#zfit').onclick = () => { G.map.fit(); G.map.redraw(); };
-    $('#menuBtn').onclick = menu;
     $('#importBtn').onclick = importDialog;
+    $('#aggr').onclick = e => { const b = e.target.closest('button'); if (!b) return; G.aggr = +b.dataset.v; $('#aggr').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+    $('#log').onclick = () => { if (G.phase === 'play') showNews(); };
+    document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => nav(b.dataset.nav));
     const q = $('#q'), sres = $('#sres');
     let act = 0, list = [];
     const show = () => {
@@ -165,24 +175,59 @@
       const score = id => { const c = G.data.countries[id], n = c.name.toLowerCase(), e = c.en.toLowerCase(); return n === t || e === t || id.toLowerCase() === t ? 0 : n.startsWith(t) || e.startsWith(t) ? 1 + n.length / 100 : n.includes(t) || e.includes(t) ? 2 + n.length / 100 : (c.capital?.name || '').includes(t) ? 3 : 9; };
       list = G.ids.map(id => [id, score(id)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 12);
       act = 0;
-      sres.innerHTML = list.length ? list.map((id, i) => { const c = G.data.countries[id]; return `<button data-id="${esc(id)}" class="${i === 0 ? 'act' : ''}">${c.flag ? `<img class="flag sm" src="${esc(c.flag)}" alt="">` : ''}<span>${esc(c.name)} <span class="muted">${esc(c.en)}</span></span></button>`; }).join('') : '<div style="padding:10px" class="muted">見つかりません</div>';
+      sres.innerHTML = list.length ? list.map((id, i) => { const c = G.data.countries[id]; return `<button data-id="${esc(id)}" class="${i === 0 ? 'act' : ''}">${c.flag ? `<img class="flag sm" src="${esc(c.flag)}" alt="">` : ''}<span>${esc(c.name)} <span class="muted">${esc(c.en)}</span></span></button>`; }).join('') : '<div class="empty">見つかりません</div>';
       sres.style.display = 'block';
     };
     q.oninput = show;
-    q.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { act = (act + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length; sres.querySelectorAll('button').forEach((b, i) => b.classList.toggle('act', i === act)); e.preventDefault(); } if (e.key === 'Enter' && list[act]) pick(list[act]); if (e.key === 'Escape') sres.style.display = 'none'; };
+    q.onkeydown = e => { if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && list.length) { act = (act + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length; sres.querySelectorAll('button').forEach((b, i) => b.classList.toggle('act', i === act)); e.preventDefault(); } if (e.key === 'Enter' && list[act]) pick(list[act]); if (e.key === 'Escape') { sres.style.display = 'none'; q.blur(); $('#app').classList.remove('search-open'); } };
     sres.onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.id); };
-    const pick = id => { sres.style.display = 'none'; q.value = ''; const c = G.data.countries[id]; const cap = c.capital; if (cap) G.map.focus(cap.lon, cap.lat, Math.max(G.map.k, Math.min(20, 1400 / Math.sqrt(c.stats.area?.v || 1e4)))); showCountry(G.fidx[id]); };
-    addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ' && G.phase === 'play') { setSpeed(G.speed ? 0 : 1); e.preventDefault(); } });
-    legend(); hud();
+    const pick = id => { sres.style.display = 'none'; q.value = ''; q.blur(); $('#app').classList.remove('search-open'); gotoCountry(G.fidx[id]); };
+    addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || $('#dlg').open) return;
+      if (e.key === ' ' && G.phase === 'play') { setSpeed(G.speed ? 0 : 1); e.preventDefault(); }
+      if (e.key === 'Escape' && $('#panel').classList.contains('open')) closePanel();
+      if (e.key === '/') { $('#app').classList.add('search-open'); q.focus(); e.preventDefault(); }
+    });
+    updateLight(); legend(); hud();
   }
-  function setSpeed(v) { G.speed = v; post({ t: 'speed', v }); $('#speed').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.s === v)); }
+  function gotoCountry(k) {
+    const c = G.data.countries[G.ids[k]], cap = c.capital;
+    if (cap) G.map.focus(cap.lon, cap.lat, Math.max(G.map.k, Math.min(20, 1400 / Math.sqrt(c.stats.area?.v || 1e4))));
+    showCountry(k);
+  }
+  function updateLight() { $('#lightLbl').textContent = `軽量表示: ${G.light ? 'オン' : 'オフ'}`; }
+  function markNav(key) { document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === key)); }
+  function nav(a) {
+    const app = $('#app');
+    if (a !== 'search') app.classList.remove('search-open');
+    if (a === 'map') closePanel();
+    else if (a === 'search') { const on = G.phase === 'select' || app.classList.toggle('search-open'); if (on) $('#q').focus(); else $('#sres').style.display = 'none'; }
+    else if (a === 'menu') menu();
+    else if (a === 'gov') showGov();
+    else if (a === 'wars') showWars();
+    else if (a === 'news') showNews();
+    else if (a === 'tl') timeline();
+    else if (a === 'sum') summary(false);
+    else if (a === 'save') saveNow();
+    else if (a === 'export') exportDialog();
+    else if (a === 'import') importDialog();
+    else if (a === 'light') { G.light = !G.light; G.map.resize(); updateLight(); toast(`軽量表示を${G.light ? 'オン' : 'オフ'}にしました`); }
+    else if (a === 'src') showSources();
+  }
+  function enterPlay() {
+    G.phase = 'play'; $('#intro')?.remove();
+    $('#app').classList.remove('phase-select', 'search-open'); $('#app').classList.add('phase-play');
+    document.querySelectorAll('[data-play], #speed button').forEach(b => (b.disabled = false));
+  }
+  function setSpeed(v) { G.speed = v; post({ t: 'speed', v }); $('#speed').querySelectorAll('button').forEach(b => { const on = +b.dataset.s === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 
-  function openPanel(title, body, flag) {
+  function openPanel(title, body, flag, o = {}) {
     const p = $('#panel');
-    p.innerHTML = `<div class="hd">${flag ? `<img class="flag" src="${esc(flag)}" alt="">` : ''}<h2>${title}</h2><button class="x" aria-label="閉じる">✕</button></div><div class="bd">${body}</div>`;
+    p.innerHTML = `<div class="hd">${flag ? `<img class="flag" src="${esc(flag)}" alt="">` : ''}<div class="ttl"><h2>${title}</h2>${o.sub ? `<div class="sub">${o.sub}</div>` : ''}</div><button class="x icon-btn" aria-label="閉じる">${ico('x')}</button></div><div class="bd">${body}</div>`;
     p.classList.add('open'); p.querySelector('.x').onclick = closePanel; p.scrollTop = 0; $('#intro')?.classList.add('min');
+    markNav(o.nav || 'map');
   }
-  function closePanel() { $('#panel').classList.remove('open'); G.panel = null; G.map.selected = -1; G.map.hl.clear(); G.map.quick(); }
+  function closePanel() { $('#panel').classList.remove('open'); G.panel = null; G.map.selected = -1; G.map.hl.clear(); G.map.quick(); $('#intro')?.classList.remove('min'); markNav('map'); }
 
   function clickRegion(i) {
     if (i < 0) { closePanel(); return; }
@@ -227,7 +272,7 @@
     return r.join('、');
   }
   function showCountry(k, region) {
-    const id = G.ids[k], c = G.data.countries[id], n = G.nations[k];
+    const id = G.ids[k], c = G.data.countries[id], n = G.nations[k], s = c.stats;
     const [S, W] = strengths(c), [diff, rank] = difficulty(k);
     const pacts = G.pacts.filter(p => p.members.length > 1 && p.members.includes(k));
     const nbs = c.borders.map(b => G.ids.find(x => G.data.countries[x].iso3 === b)).filter(Boolean);
@@ -241,29 +286,45 @@
     ];
     const playing = G.phase === 'play';
     let actions = '';
-    if (!playing) actions = `<div class="row"><button class="pri" id="startBtn">${esc(c.name)}で開始</button></div>`;
+    if (!playing) actions = `<div class="row"><button class="pri lg block" id="startBtn">${esc(c.name)}で開始</button></div>`;
     else if (k !== G.player && n.alive) actions = diplomacyActions(k);
-    else if (k === G.player) actions = `<div class="row"><button class="pri" id="govBtn">政府・予算を開く</button></div>`;
-    const live = playing ? `<h3>現在の状況（ゲーム内）</h3><table>
-      <tr><td>GDP（実効）</td><td class="n">${money(n.gdp)}</td></tr><tr><td>人口（実効支配下）</td><td class="n">${people(n.pop)}</td></tr><tr><td>支配面積</td><td class="n">${area(n.area)}</td></tr>
-      <tr><td>兵力</td><td class="n">${people(n.troops).replace('人', '')}</td></tr><tr><td>安定度 / 戦争疲労</td><td class="n">${num(n.stability)} / ${num(n.exhaustion)}</td></tr>
-      ${G.player >= 0 && k !== G.player ? `<tr><td>自国との関係</td><td class="n">${num(n.relP)}</td></tr>` : ''}</table>` : '';
+    else if (k === G.player) actions = `<div class="row"><button class="pri block" id="govBtn">政府・予算を開く</button></div>`;
+    const dcls = { '易しい': 'pos', '普通': 'gold' }[diff] || 'neg';
+    const tags = [typeJa(c), c.unMember && '国連加盟国', c.landlocked && '内陸国'].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('') + `<span class="tag ${dcls}">難易度 ${diff}</span>` + (playing && !n.alive ? '<span class="tag neg">消滅</span>' : '');
+    const kpis = playing
+      ? kpi('GDP（実効）', money(n.gdp)) + kpi('人口（実効支配下）', people(n.pop)) + kpi('兵力', num(n.troops)) + kpi('支配面積', area(n.area)) + kpi('安定度 / 戦争疲労', `${num(n.stability)} / ${num(n.exhaustion)}`) + (G.player >= 0 && k !== G.player ? kpi('自国との関係', `<span class="${n.relP > 20 ? 'pos' : n.relP < -20 ? 'neg' : ''}">${num(n.relP)}</span>`) : kpi('軍事力評価', `${num(s.militaryPower.v)}pt`))
+      : kpi('名目GDP', money(s.gdp.v), `世界${rank}位`) + kpi('人口', people(s.pop.v)) + kpi('軍事力評価', `${num(s.militaryPower.v)}pt`, `兵力 ${num(s.armedForces.v)}`) + kpi('面積', area(s.area?.v));
+    const ind = [['サービス業', s.servPct.v, '#5b8def'], ['工業', s.indPct.v, '#d1a954'], ['農林水産業', s.agriPct.v, '#1ec98f']].filter(x => x[1] > 0);
+    const indSum = ind.reduce((a, x) => a + x[1], 0) || 1;
+    const res = [];
+    for (const [key, name] of [['oil', '石油'], ['gas', '天然ガス'], ['coal', '石炭']]) if (s[key].v > 0) res.push(`${name} ${num(s[key].v, 0)} TWh`);
+    res.push(`農産物 ${money(s.agriOutput.v)}`); res.push(`鉄鉱石 ${s.ironOre.v}pt（推定）`);
+    G.openGrp ||= new Set();
     const body = `
       ${c.note ? `<p class="warn">${esc(c.note)}</p>` : ''}
-      <p><b>首都</b> ${esc(c.capital?.name || '—')}${c.capital?.note ? ` <span class="muted">(${esc(c.capital.note)})</span>` : ''}　<b>種別</b> ${esc(typeJa(c))}${c.unMember ? '・国連加盟国' : ''}${c.landlocked ? '・内陸国' : ''}</p>
-      <p><b>難易度</b> ${diff} <span class="muted">（GDP世界${rank}位）</span>　<b>軍事力評価</b> ${num(c.stats.militaryPower.v)}pt</p>
-      ${actions}${live}
-      <h3>強み・弱み</h3><p><span class="pos">＋</span> ${S.map(esc).join('、') || '—'}<br><span class="neg">－</span> ${W.map(esc).join('、') || '—'}</p>
-      <h3>主要産業・主要資源</h3><p>${esc(industries(c))}<br>${esc(resources(c))}</p>
-      <h3>外交関係</h3><p>${pacts.length ? pacts.map(p => `<span class="chip">${esc(p.name)}</span>`).join(' ') : '<span class="muted">同盟・条約なし</span>'}</p>
-      <p class="muted">隣国: ${nbs.length ? nbs.map(x => esc(G.data.countries[x].name)).join('、') : 'なし（島国または飛び地）'}</p>
-      ${groups.map(([t, keys]) => `<h3>${t}</h3><table>${keys.map(key => statRow(c, key)).join('')}</table>`).join('')}
-      <p class="muted" style="margin-top:12px">「実績」は公表統計、「算出」は実績値からの計算、「推定」は欠損を補うゲーム用推定値（実在データではありません）、「ゲーム」は抽象的なゲーム内パラメーターです。データ取得日 ${esc(G.sources.fetchedAt.slice(0, 10))}。<a href="#" id="srcLink" style="color:var(--brass)">出典と利用条件</a></p>`;
-    openPanel(esc(c.name), body, c.flag);
+      <div class="tags">${tags}</div>
+      <div class="kpis">${kpis}</div>
+      ${actions}
+      <h3>強み・弱み</h3>
+      <ul class="sw-list">${S.map(x => `<li><span class="tag pos">＋</span>${esc(x)}</li>`).join('')}${W.map(x => `<li><span class="tag neg">－</span>${esc(x)}</li>`).join('') || ''}${!S.length && !W.length ? '<li class="muted">特筆すべき点はありません</li>' : ''}</ul>
+      <h3>産業構成${s.agriPct.k === 'estimate' ? '<span class="k estimate">推定</span>' : ''}</h3>
+      <div class="alloc">${ind.map(([, v, col]) => `<i style="width:${(v / indSum * 100).toFixed(1)}%;background:${col}"></i>`).join('')}</div>
+      <div class="alloc-leg">${ind.map(([nm, v, col]) => `<span><i style="background:${col}"></i>${nm}<b>${pct(v, 0)}</b></span>`).join('')}<span>うち製造業<b>${pct(s.manufPct.v, 0)}</b></span></div>
+      <h3>主要資源</h3><div class="chips">${res.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
+      <h3>外交関係</h3>
+      <div class="chips">${pacts.length ? pacts.map(p => `<span class="chip">${esc(p.name)}</span>`).join('') : '<span class="muted">同盟・条約なし</span>'}</div>
+      <p class="note" style="margin:12px 0 6px">首都 ${esc(c.capital?.name || '—')}${c.capital?.note ? `（${esc(c.capital.note)}）` : ''}　隣国${nbs.length ? '' : ': なし（島国または飛び地）'}</p>
+      ${nbs.length ? `<div class="chips">${nbs.map(x => `<button class="chip nb" data-k="${G.fidx[x]}">${G.data.countries[x].flag ? `<img class="flag sm" src="${esc(G.data.countries[x].flag)}" alt="">` : ''}${esc(G.data.countries[x].name)}</button>`).join('')}</div>` : ''}
+      <h3>統計の詳細</h3>
+      ${groups.map(([t, keys], gi) => { const rows = keys.map(key => statRow(c, key)).filter(Boolean); return `<details class="grp" data-g="${gi}"${G.openGrp.has(gi) ? ' open' : ''}><summary>${t}<span class="cnt">${rows.length}項目</span></summary><table>${rows.join('')}</table></details>`; }).join('')}
+      <p class="note" style="margin-top:14px">「実績」は公表統計、「算出」は実績値からの計算、「推定」は欠損を補うゲーム用推定値（実在データではありません）、「ゲーム」は抽象的なゲーム内パラメーターです。データ取得日 ${esc(G.sources.fetchedAt.slice(0, 10))}。<a href="#" id="srcLink">出典と利用条件</a></p>`;
+    openPanel(esc(c.name), body, c.flag, { sub: esc(c.en), nav: playing && k === G.player ? 'gov' : 'map' });
     G.panel = { type: 'country', k };
     $('#startBtn') && ($('#startBtn').onclick = () => startGame(k));
     $('#govBtn') && ($('#govBtn').onclick = showGov);
     $('#srcLink').onclick = e => { e.preventDefault(); showSources(); };
+    document.querySelectorAll('#panel details.grp').forEach(d => d.ontoggle = () => { d.open ? G.openGrp.add(+d.dataset.g) : G.openGrp.delete(+d.dataset.g); });
+    document.querySelectorAll('#panel .nb').forEach(b => b.onclick = () => gotoCountry(+b.dataset.k));
     bindDiplomacy(k);
   }
   const typeJa = c => ({ 'Sovereign country': '主権国家', Country: '国家', Dependency: '属領・自治領', Disputed: '係争地域', Indeterminate: '地位未確定地域', Lease: '租借地' }[c.type] || c.type);
@@ -277,7 +338,7 @@
   }
   function bindDiplomacy(k) {
     const on = (s, f) => { const e = $(s); if (e) e.onclick = f; };
-    on('#dImp', async () => { const ok = await cmd('improve', k); toast(ok ? '関係が改善しました' : '国庫が不足しています'); showCountry(k); });
+    on('#dImp', async () => { const ok = await cmd('improve', k); toast(ok ? '関係が改善しました' : '国庫が不足しています', ok ? 'pos' : 'neg'); showCountry(k); });
     on('#dAlly', async () => { const ok = await cmd('ally', k); toast(ok ? '同盟が成立しました' : '関係が十分でないため拒否されました（関係50以上が必要）'); showCountry(k); });
     document.querySelectorAll('.dLeave').forEach(b => b.onclick = async () => { await cmd('leave', b.dataset.p); toast('同盟から離脱しました'); showCountry(k); });
     on('#dDecl', () => confirmDlg(`${G.data.countries[G.ids[k]].name}に宣戦布告しますか？`, '相手国の防衛同盟国も参戦します。宣戦布告しただけでは領土は変わらず、戦闘の結果に応じて地域ごとに支配が動きます。', async () => { const id = await cmd('declareWar', G.player, k); setSpeed(Math.max(1, G.speed)); if (id) setTimeout(() => showWar(id), 50); }));
@@ -287,17 +348,22 @@
   function peaceDlg(warId) {
     const w = G.wars.find(x => x.id === warId);
     const d = $('#dlg');
-    d.innerHTML = `<h3 style="margin-top:0">講和の条件</h3><p class="muted">講和条約で割譲された地域だけが正式な領土になります。条約で割譲されない占領地は元の領有国へ返還されます。</p>
+    d.innerHTML = `<h3>講和の条件</h3><p class="muted">講和条約で割譲された地域だけが正式な領土になります。条約で割譲されない占領地は元の領有国へ返還されます。</p>
       <div class="row" style="flex-direction:column"><button data-t="annex">占領地の割譲を要求（自陣営が占領中の地域を併合）</button><button data-t="white">白紙講和（占領地を互いに返還）</button><button data-t="concede">譲歩して講和（相手が占領中の自国領を割譲）</button><button data-t="">取り消し</button></div><p id="pmsg" class="warn"></p>`;
     d.showModal();
-    d.onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.t) { d.close(); return; } const r = await cmd('peace', warId, null, b.dataset.t); if (r.ok) { d.close(); toast('講和が成立しました'); showWar(warId); } else $('#pmsg').textContent = r.msg || '拒否されました'; };
+    d.onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.t) { d.close(); return; } const r = await cmd('peace', warId, null, b.dataset.t); if (r.ok) { d.close(); toast('講和が成立しました', 'pos'); showWar(warId); } else $('#pmsg').textContent = r.msg || '拒否されました'; };
   }
   function confirmDlg(title, text, ok) {
     const d = $('#dlg');
-    d.innerHTML = `<h3 style="margin-top:0">${esc(title)}</h3><p>${esc(text)}</p><div class="row"><button id="cOk" class="danger">実行</button><button id="cNo">やめる</button></div>`;
+    d.innerHTML = `<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row"><button id="cOk" class="danger">実行</button><button id="cNo">やめる</button></div>`;
     d.showModal(); $('#cOk').onclick = () => { d.close(); ok(); }; $('#cNo').onclick = () => d.close(); d.onclick = null;
   }
-  function toast(t) { $('#log').textContent = t; $('#log').style.color = 'var(--brass)'; setTimeout(() => ($('#log').style.color = ''), 2500); }
+  function toast(t, kind = '', sub = '') {
+    const el = document.createElement('div'); el.className = 'toast ' + kind;
+    el.innerHTML = `${esc(t)}${sub ? `<div class="s">${esc(sub)}</div>` : ''}`;
+    const box = $('#toasts'); box.appendChild(el); while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => el.remove(), 4500);
+  }
 
   // ---------- 地域情報 ----------
   async function showRegion(i) {
@@ -324,7 +390,7 @@
       <tr><td>隣接地域</td><td>${R.nb.slice(0, 12).map(j => esc(G.data.regions[j].name)).join('、')}${R.sea.length ? `<span class="src">海路: ${R.sea.map(j => esc(G.data.regions[j].name)).join('、')}</span>` : ''}</td></tr></table>
       <p class="muted">${esc(G.sources.regionNote)}</p>
       <div class="row">${o >= 0 ? `<button id="rC">${nm(o)}の情報</button>` : ''}${c >= 0 && c !== o ? `<button id="rC2">${nm(c)}の情報</button>` : ''}</div>`;
-    openPanel(esc(R.name), body, o >= 0 ? G.data.countries[G.ids[o]].flag : null);
+    openPanel(esc(R.name), body, o >= 0 ? G.data.countries[G.ids[o]].flag : null, { sub: nm(o) });
     G.panel = { type: 'region', i };
     $('#rC') && ($('#rC').onclick = () => showCountry(o)); $('#rC2') && ($('#rC2').onclick = () => showCountry(c));
   }
@@ -333,24 +399,25 @@
   function showGov() {
     const n = G.nations[G.player], c = G.data.countries[G.ids[G.player]];
     const st = n.start || {};
-    const ch = (a, b) => b ? `<span class="${a >= b ? 'pos' : 'neg'}">${a >= b ? '+' : ''}${((a / b - 1) * 100).toFixed(1)}%</span>` : '';
-    const body = `<table>
-      <tr><td>GDP（実効）</td><td class="n">${money(n.gdp)} ${ch(n.gdp, st.gdp)}</td></tr>
-      <tr><td>実質成長率（ゲーム内）</td><td class="n">${pct(n.growthEff, 2)}</td></tr>
-      <tr><td>人口（実効支配下）</td><td class="n">${people(n.pop)} ${ch(n.pop, st.pop)}</td></tr>
-      <tr><td>支配面積</td><td class="n">${area(n.area)} ${ch(n.area, st.area)}</td></tr>
-      <tr><td>国庫 / 政府債務</td><td class="n">${money(n.treasury)} / ${money(n.debt)}</td></tr>
-      <tr><td>歳入 / 歳出（年率）</td><td class="n">${money(n.revenue)} / ${money(n.expense)}</td></tr>
-      <tr><td>うち国防費 / インフラ維持費</td><td class="n">${money(n.milBudget)} / ${money(n.upkeep)}</td></tr>
+    const ch = (a, b) => b ? `<span class="${a >= b ? 'pos' : 'neg'}">${a >= b ? '+' : '−'}${Math.abs((a / b - 1) * 100).toFixed(1)}%</span> 開始時比` : '';
+    const body = `<div class="kpis">
+      ${kpi('GDP（実効）', money(n.gdp), ch(n.gdp, st.gdp))}${kpi('実質成長率（ゲーム内）', `<span class="${n.growthEff >= 0 ? 'pos' : 'neg'}">${n.growthEff >= 0 ? '+' : '−'}${pct(Math.abs(n.growthEff), 2)}</span>`)}
+      ${kpi('人口（実効支配下）', people(n.pop), ch(n.pop, st.pop))}${kpi('支配面積', area(n.area), ch(n.area, st.area))}
+      ${kpi('国庫', `<span class="${n.treasury < 0 ? 'neg' : ''}">${money(n.treasury)}</span>`, `政府債務 ${money(n.debt)}`)}${kpi('歳入（年率）', money(n.revenue), `歳出 ${money(n.expense)}`)}</div>
+      <table>
+      <tr><td>国防費 / インフラ維持費</td><td class="n">${money(n.milBudget)} / ${money(n.upkeep)}</td></tr>
       <tr><td>兵力 / 戦車 / 航空機 / 艦艇</td><td class="n">${num(n.troops)} / ${num(n.tanks)} / ${num(n.aircraft)} / ${num(n.ships)}</td></tr>
       <tr><td>技術力 / 安定度 / 戦争疲労</td><td class="n">${num(n.tech, 1)} / ${num(n.stability)} / ${num(n.exhaustion)}</td></tr></table>
       <h3>予算方針</h3>
       ${slider('taxPct', '税収（GDP比）', n.taxPct, 5, 60, 0.5)}${slider('milPct', '国防費（GDP比）', n.milPct, 0.1, 25, 0.1)}${slider('investPct', '開発投資（GDP比）', n.investPct, 0, 12, 0.1)}
       <h3>投資配分</h3>${slider('econ', '経済・産業', n.invest.econ * 100, 0, 100, 1)}${slider('tech', '技術開発', n.invest.tech * 100, 0, 100, 1)}${slider('infra', 'インフラ・復興', n.invest.infra * 100, 0, 100, 1)}
-      <p class="muted">小国でも、投資と安定を保てば成長率が上がり続けます（成長の上限はありません）。後発国ほど追い上げ成長のボーナスが大きくなります。税率を上げすぎると安定度が下がります。</p>
-      <div class="row"><button id="mob">緊急動員（人口の1%）</button><button id="callA">同盟国に参戦要請</button></div>`;
-    openPanel(`${esc(c.name)} 政府`, body, c.flag);
+      <p class="note">小国でも、投資と安定を保てば成長率が上がり続けます（成長の上限はありません）。後発国ほど追い上げ成長のボーナスが大きくなります。税率を上げすぎると安定度が下がります。</p>
+      <h3>軍事行動</h3>
+      <div class="row"><button id="mob">緊急動員（人口の1%）</button><button id="callA">同盟国に参戦要請</button></div>
+      <div class="row"><button id="govStats" class="ghost">${esc(c.name)}の統計を見る</button></div>`;
+    openPanel(`${esc(c.name)} 政府`, body, c.flag, { sub: '政府・予算', nav: 'gov' });
     G.panel = { type: 'gov' };
+    $('#govStats').onclick = () => showCountry(G.player);
     document.querySelectorAll('#panel input[type=range]').forEach(inp => inp.oninput = () => {
       inp.previousElementSibling.querySelector('b').textContent = (+inp.value).toFixed(inp.step < 1 ? 1 : 0) + (['econ', 'tech', 'infra'].includes(inp.dataset.k) ? '' : '%');
     });
@@ -415,11 +482,11 @@
       <h3>日別の人的損害</h3><div class="fig"><canvas id="ch3"></canvas></div>
       <h3>残存兵力</h3><div class="fig"><canvas id="ch4"></canvas></div>
       ${!w.end && (w.A.includes(p) || w.D.includes(p)) ? `<div class="row"><button id="wPeace">講和を提案</button><button id="wAllies">同盟国に参戦要請</button></div>` : ''}`;
-    openPanel(esc(w.name), body, null);
+    openPanel(esc(w.name), body, null, { sub: `${esc(w.start)} 開戦・${days}日経過`, nav: 'wars' });
     G.panel = { type: 'war', id: w.id };
     const flip = v => S === 'A' ? v : 1 - v;
     const A = S === 'A';
-    chart($('#ch1'), hist, [[h => flip(h[1]), '#d6a54a', '総合'], [h => flip(h[2]), '#3d7be0', '陸'], [h => flip(h[3]), '#2fb3b3', '海'], [h => flip(h[4]), '#c9c9c9', '空']], { min: 0, max: 1, mid: 0.5 });
+    chart($('#ch1'), hist, [[h => flip(h[1]), '#d1a954', '総合'], [h => flip(h[2]), '#5b8def', '陸'], [h => flip(h[3]), '#2fb3b3', '海'], [h => flip(h[4]), '#c9c9c9', '空']], { min: 0, max: 1, mid: 0.5 });
     chart($('#ch2'), hist, [[h => h[A ? 5 : 6], CAT.me, '自陣営'], [h => h[A ? 6 : 5], CAT.enemy, '相手陣営']]);
     chart($('#ch3'), hist, [[h => h[A ? 7 : 8], CAT.me, '自陣営'], [h => h[A ? 8 : 7], CAT.enemy, '相手陣営']]);
     chart($('#ch4'), hist, [[h => h[A ? 9 : 10], CAT.me, '自陣営'], [h => h[A ? 10 : 9], CAT.enemy, '相手陣営']]);
@@ -433,16 +500,16 @@
     const draw = () => {
       const W = cv.clientWidth, H = cv.clientHeight, d = devicePixelRatio || 1; cv.width = W * d; cv.height = H * d;
       const c = cv.getContext('2d'); c.scale(d, d); c.clearRect(0, 0, W, H);
-      if (hist.length < 2) { c.fillStyle = '#9fb0ba'; c.font = '12px sans-serif'; c.fillText('データ収集中…', 8, 20); return; }
+      if (hist.length < 2) { c.fillStyle = '#8a9ab2'; c.font = '12px sans-serif'; c.fillText('データ収集中…', 8, 20); return; }
       const xs = hist.map(h => h[0]); const x0 = xs[0], x1 = xs.at(-1);
       let lo = opt.min ?? Infinity, hi = opt.max ?? -Infinity;
       if (opt.min == null) for (const [f] of series) for (const h of hist) { const v = f(h); if (v < lo) lo = v; if (v > hi) hi = v; }
       if (opt.min == null) { lo = Math.min(0, lo); hi = hi <= lo ? lo + 1 : hi * 1.08; }
       const L = 44, R = 8, T = 8, B = 20;
       const X = x => L + (x - x0) / Math.max(1, x1 - x0) * (W - L - R), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-      c.strokeStyle = '#2a4050'; c.fillStyle = '#9fb0ba'; c.font = '10.5px sans-serif'; c.lineWidth = 1;
+      c.strokeStyle = '#1f2a3a'; c.fillStyle = '#8a9ab2'; c.font = '10.5px sans-serif'; c.lineWidth = 1;
       for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); c.fillText(opt.max === 1 ? `${Math.round(v * 100)}` : short(v), 2, Y(v) + 3); }
-      if (opt.mid != null) { c.setLineDash([3, 3]); c.strokeStyle = '#d6a54a88'; c.beginPath(); c.moveTo(L, Y(opt.mid)); c.lineTo(W - R, Y(opt.mid)); c.stroke(); c.setLineDash([]); }
+      if (opt.mid != null) { c.setLineDash([3, 3]); c.strokeStyle = '#d1a95488'; c.beginPath(); c.moveTo(L, Y(opt.mid)); c.lineTo(W - R, Y(opt.mid)); c.stroke(); c.setLineDash([]); }
       c.fillText(`${x1 - x0}日`, W - 40, H - 5); c.fillText('開戦', L, H - 5);
       let lx = L;
       for (const [f, col, name] of series) {
@@ -476,24 +543,23 @@
   }
   function geoLite() { return G.data.regions.map(r => ({ nb: r.nb, sea: r.sea, coast: r.coast, lx: r.lx, ly: r.ly, area: r.area, name: r.name })); }
   function startGame(k) {
-    G.player = k; G.phase = 'play';
-    const aggr = +$('#aggr').value;
-    $('#intro').remove();
+    G.player = k;
+    enterPlay();
     startWorker();
-    post({ t: 'init', regions: geoLite(), data: G.data, opt: { player: G.ids[k], aiAggression: aggr, seed: (Date.now() & 0x7fffffff) } });
+    post({ t: 'init', regions: geoLite(), data: G.data, opt: { player: G.ids[k], aiAggression: G.aggr ?? 1, seed: (Date.now() & 0x7fffffff) } });
     closePanel();
     setSpeed(0);
-    toast(`${G.data.countries[G.ids[k]].name}で開始しました。スペースキーまたは ▶ で時間を進めます。`);
+    toast(`${G.data.countries[G.ids[k]].name}で開始しました`, 'gold', '右上の 1× かスペースキーで時間を進めます');
   }
   function loadSave(text) {
-    G.phase = 'play'; $('#intro')?.remove();
+    enterPlay();
     if (!worker) startWorker();
     post({ t: 'load', regions: geoLite(), save: text });
     closePanel(); setSpeed(0);
   }
   function onMsg(m) {
     if (m.t === 'res') { pending.get(m.id)?.res(m.res); pending.delete(m.id); return; }
-    if (m.t === 'error') { console.error(m.msg); pending.get(m.id)?.rej(m.msg); pending.delete(m.id); toast('エラー: ' + m.msg.split('\n')[0]); return; }
+    if (m.t === 'error') { console.error(m.msg); pending.get(m.id)?.rej(m.msg); pending.delete(m.id); toast('エラー: ' + m.msg.split('\n')[0], 'neg'); return; }
     G.day = m.day; G.date = m.date; G.player = m.player;
     G.nations = m.nations; G.pacts = m.pacts;
     G.wars = m.t === 'full' ? m.wars : mergeWars(m.wars);
@@ -510,11 +576,11 @@
       if (changedIdx.length || warsChanged) { G.map.updateMeshes(); if (warsChanged || G.mode !== 'war' && G.mode !== 'political' && G.mode !== 'compare') G.map.redraw(); else G.map.redrawRegions(changedIdx); }
       else if (G.day % 15 === 0 && !['war', 'political', 'compare'].includes(G.mode)) G.map.redraw(); // 統計系の表示モードは定期的に更新
     }
-    for (const e of m.events) if (!e.quiet || involvesPlayer(e)) G.lastEvent = e;
+    for (const e of m.events) { const mine = involvesPlayer(e); if (!e.quiet || mine) G.lastEvent = e; if (m.t === 'tick' && ((mine && ['war', 'join', 'peace'].includes(e.type)) || e.type === 'fall' || e.type === 'independence')) toast(e.text, e.type === 'peace' ? 'pos' : e.type === 'independence' ? 'gold' : 'neg', e.date); }
     if (G.lastEvent) $('#log').textContent = `${G.lastEvent.date} ${G.lastEvent.text}`;
-    $('#date').textContent = m.date;
+    $('#date').textContent = $('#date2').textContent = m.date;
     hud(); warChips();
-    if (m.t === 'tick' && m.events.some(e => e.type === 'war' && involvesPlayer(e)) && G.mode === 'political') { G.mode = 'war'; $('#modes').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.m === 'war')); legend(); G.map.redraw(); }
+    if (m.t === 'tick' && m.events.some(e => e.type === 'war' && involvesPlayer(e)) && G.mode === 'political') setMode('war');
     if (G.panel?.type === 'country' && G.day % 10 === 0) { const keep = $('#panel').scrollTop; showCountry(G.panel.k); $('#panel').scrollTop = keep; }
     if (G.panel?.type === 'gov' && G.day % 10 === 0 && !document.querySelector('#panel input:active')) { const keep = $('#panel').scrollTop; showGov(); $('#panel').scrollTop = keep; }
     if (G.panel?.type === 'war' && G.day % 2 === 0) { const w = G.wars.find(x => x.id === G.panel.id); if (w) { const keep = $('#panel').scrollTop; renderWar(w); $('#panel').scrollTop = keep; } }
@@ -524,17 +590,53 @@
   const involvesPlayer = e => { const w = G.wars.find(x => x.id === e.war); return w && (w.A.includes(G.player) || w.D.includes(G.player)); };
   function mergeWars(ws) { return ws.map(w => ({ ...w })); }
   function hud() {
-    if (G.player < 0 || !G.nations[G.player]?.gdp) { $('#hud').innerHTML = ''; return; }
+    const playing = G.phase === 'play' && G.player >= 0 && G.nations[G.player]?.gdp;
+    if (!playing) {
+      $('#tbTotal').innerHTML = `<div><div class="label">${G.phase === 'play' ? '読み込み中' : '国家を選択'}</div><div class="value">${G.ids.length}<span style="font-size:12px;color:var(--sub);font-family:var(--sans)"> の国家・地域</span></div></div>`;
+      $('#hud').innerHTML = ''; G._tbSig = null; return;
+    }
     const n = G.nations[G.player], c = G.data.countries[G.ids[G.player]];
-    $('#hud').innerHTML = `<button id="hudGov" style="min-height:34px;padding:3px 8px;display:flex;gap:6px;align-items:center">${c.flag ? `<img class="flag sm" src="${esc(c.flag)}" alt="">` : ''}${esc(c.name)}</button><span>GDP <b>${money(n.gdp)}</b></span><span>兵力 <b>${short(n.troops)}</b></span><span>国庫 <b>${money(n.treasury)}</b></span><span>安定 <b>${num(n.stability)}</b></span>`;
-    $('#hudGov').onclick = showGov;
+    const rank = G.nations.filter(x => x.alive && x.gdp > n.gdp).length + 1;
+    const wars = G.wars.filter(w => !w.end && (w.A.includes(G.player) || w.D.includes(G.player))).length;
+    const sig = `${G.player}|${rank}`;
+    if (G._tbSig !== sig) {
+      G._tbSig = sig;
+      $('#tbTotal').innerHTML = `<button class="tb-nation" id="hudGov" aria-label="政府・予算を開く" title="政府・予算を開く">${c.flag ? `<img class="flag" src="${esc(c.flag)}" alt="">` : ico('flag')}</button><div><div class="label"><span>${esc(c.name)}</span><span class="rank-chip">GDP ${rank}位</span></div><div class="value" id="tbGdp"></div></div>`;
+      $('#hudGov').onclick = showGov;
+    }
+    $('#tbGdp').textContent = money(n.gdp);
+    const st = (l, v, cls = '', opt = '') => `<div class="tb-stat ${opt}"><span class="label">${l}</span><span class="value ${cls}">${v}</span></div>`;
+    $('#hud').innerHTML = st('人口', people(n.pop)) + st('兵力', num(n.troops)) + st('国庫', money(n.treasury), n.treasury < 0 ? 'neg' : '') + st('安定度', num(n.stability), n.stability < 40 ? 'neg' : '') + st('交戦中', wars ? `${wars}件` : 'なし', wars ? 'neg' : 'muted') + st('支配面積', area(n.area), '', 'opt') + st('戦争疲労', num(n.exhaustion), '', 'opt');
   }
   function warChips() {
     const act = G.wars.filter(w => !w.end);
     const sig = act.map(w => w.id + ':' + Math.round(w.ema * 20)).join();
     if (sig === G._chips) return; G._chips = sig;
-    $('#wars').innerHTML = act.slice(-8).map(w => `<button data-w="${w.id}" title="${esc(w.name)}">⚔ ${esc(w.name.length > 14 ? w.name.slice(0, 13) + '…' : w.name)}</button>`).join('');
+    const mine = act.filter(w => w.A.includes(G.player) || w.D.includes(G.player)).length;
+    document.querySelectorAll('[data-warbadge]').forEach(b => (b.textContent = mine || ''));
+    $('#wars').innerHTML = act.slice(-8).map(w => `<button data-w="${w.id}" title="${esc(w.name)}">${ico('war')}${esc(w.name.length > 14 ? w.name.slice(0, 13) + '…' : w.name)}</button>`).join('');
     $('#wars').onclick = e => { const b = e.target.closest('button'); if (b) showWar(+b.dataset.w); };
+    if (G.panel?.type === 'wars') showWars();
+  }
+  function showWars() {
+    const p = G.player, mineOf = w => w.A.includes(p) || w.D.includes(p);
+    const act = G.wars.filter(w => !w.end).sort((a, b) => mineOf(b) - mineOf(a));
+    const item = w => {
+      const mine = mineOf(w), v = w.A.includes(p) || !mine ? w.ema : 1 - w.ema;
+      return `<button class="list-item" data-w="${w.id}"><div class="t"><span>${esc(w.name)}</span>${mine ? '<span class="tag neg">交戦中</span>' : ''}</div><div class="s">${G.day - w.startDay}日経過・${w.A.length + w.D.length}か国${mine ? `・優勢度 ${(v * 100).toFixed(0)} : ${(100 - v * 100).toFixed(0)}` : ''}</div><div class="bar"><i style="width:${(v * 100).toFixed(1)}%"></i></div></button>`;
+    };
+    const keep = G.panel?.type === 'wars' ? $('#panel').scrollTop : 0;
+    openPanel('戦況', act.length ? `<p class="note">青＝自陣営、赤＝相手陣営の優勢度です（自国が関わらない戦争は青＝攻撃側）。タップで詳細を開きます。</p><div class="list">${act.map(item).join('')}</div>` : '<div class="empty">現在、世界に戦争はありません。<br>他国の情報から宣戦布告できます。</div>', null, { sub: `進行中 ${act.length}件`, nav: 'wars' });
+    G.panel = { type: 'wars' }; $('#panel').scrollTop = keep;
+    $('#panel .list') && ($('#panel .list').onclick = e => { const b = e.target.closest('button'); if (b) showWar(+b.dataset.w); });
+  }
+  async function showNews() {
+    const h = await cmd('history');
+    const ev = h.events.filter(e => !e.quiet || involvesPlayer(e)).slice(-150).reverse();
+    const cls = { war: 'neg', join: 'neg', fall: 'neg', peace: 'pos', independence: 'gold' };
+    const lab = { war: '開戦', join: '参戦', fall: '消滅', peace: '講和', independence: '独立', capture: '占領', retake: '奪還' };
+    openPanel('出来事', ev.length ? `<ul class="news">${ev.map(e => `<li><time>${esc(e.date)}</time><span>${lab[e.type] ? `<span class="tag ${cls[e.type] || ''}" style="margin-right:6px">${lab[e.type]}</span>` : ''}${esc(e.text)}</span></li>`).join('')}</ul>` : '<div class="empty">まだ大きな出来事はありません。</div>', null, { sub: '新しい順・最大150件', nav: 'news' });
+    G.panel = { type: 'news' };
   }
 
   // ---------- 歴史・年表 ----------
@@ -590,34 +692,31 @@
       <tr><td>独立・新国家</td><td>${born.map(e => esc(e.text)).join('、') || 'なし'}</td></tr></table>
       <h3>GDPランキング（開始時 → 最新）</h3><table>${(first?.gdp || []).map(([k, v], i) => `<tr><td>${i + 1}. ${nm(k)} <span class="muted">${num(v)}0億ドル</span></td><td>${lastR?.gdp[i] ? `${nm(lastR.gdp[i][0])} <span class="muted">${num(lastR.gdp[i][1])}0億ドル</span>` : ''}</td></tr>`).join('')}</table>
       <p class="muted">ランキングは30日ごとに記録しています。</p>`;
-    openPanel('世界の歴史', body, null);
+    openPanel('世界の歴史', body, null, { sub: '記録・総括', nav: 'sum' });
     G.panel = { type: 'summary' };
   }
 
   // ---------- セーブ ----------
   async function autosave() { const t = await cmd('save'); await idb.put('saves', 'auto', t); }
-  async function menu() {
-    const d = $('#dlg');
-    d.innerHTML = `<h3 style="margin-top:0">メニュー</h3><div class="row" style="flex-direction:column">
-      ${G.phase === 'play' ? `<button data-a="gov">政府・予算</button><button data-a="tl">年表（過去の世界地図）</button><button data-a="sum">記録・総括</button><button data-a="save">セーブ（このブラウザに保存）</button><button data-a="export">セーブデータを書き出す</button>` : ''}
-      <button data-a="import">セーブデータを読み込む</button><button data-a="light">${G.light ? '軽量表示: オン（タップで切替）' : '軽量表示: オフ（タップで切替）'}</button><button data-a="src">データ出典と利用条件</button><button data-a="close">閉じる</button></div><p id="mmsg" class="warn"></p>`;
+  async function saveNow() { const t = await cmd('save'); const ok = await idb.put('saves', 'auto', t); ok === null ? toast('このブラウザでは保存できません', 'neg', '「書き出す」をご利用ください') : toast('保存しました', 'pos', `${G.date} の状態`); }
+  async function exportDialog() {
+    const t = await cmd('save'), d = $('#dlg');
+    d.innerHTML = `<h3>セーブデータを書き出す</h3><p class="muted">全文をコピーして保存してください（${(t.length / 1e6).toFixed(1)}MB）。</p><textarea readonly>${esc(t.slice(0, 2000))}…</textarea><div class="row"><button id="cp" class="pri">コピー</button><button id="cpNo">閉じる</button></div><p id="mmsg"></p>`;
+    d.showModal(); d.onclick = null;
+    $('#cpNo').onclick = () => d.close();
+    $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(t); $('#mmsg').textContent = 'コピーしました'; } catch { $('#mmsg').textContent = 'コピーできませんでした'; } };
+  }
+  function menu() {
+    const d = $('#dlg'), b = (a, i, l) => `<button data-a="${a}">${ico(i)}${l}</button>`;
+    d.innerHTML = `<h3>メニュー</h3><div class="menu-list">
+      ${G.phase === 'play' ? b('news', 'news', '出来事') + b('tl', 'time', '年表（過去の世界地図）') + b('sum', 'book', '記録・総括') + '<hr>' + b('save', 'save', 'セーブ（このブラウザに保存）') + b('export', 'out', 'セーブデータを書き出す') : ''}
+      ${b('import', 'in', 'セーブデータを読み込む')}<hr>${b('light', 'bolt', `軽量表示: ${G.light ? 'オン' : 'オフ'}（タップで切替）`)}${b('src', 'db', 'データ出典と利用条件')}${b('close', 'x', '閉じる')}</div>`;
     d.showModal();
-    d.onclick = async e => {
-      const a = e.target.closest('button')?.dataset.a; if (!a) return;
-      if (a === 'close') d.close();
-      if (a === 'gov') { d.close(); showGov(); }
-      if (a === 'tl') { d.close(); timeline(); }
-      if (a === 'sum') { d.close(); summary(false); }
-      if (a === 'save') { const t = await cmd('save'); const ok = await idb.put('saves', 'auto', t); $('#mmsg').textContent = ok === null ? 'このブラウザでは保存できません。「書き出す」をご利用ください' : `${G.date} の状態を保存しました`; }
-      if (a === 'export') { const t = await cmd('save'); d.innerHTML = `<h3 style="margin-top:0">セーブデータ</h3><p class="muted">全文をコピーして保存してください（${(t.length / 1e6).toFixed(1)}MB）。</p><textarea readonly>${esc(t.slice(0, 2000))}…</textarea><div class="row"><button id="cp" class="pri">コピー</button><button onclick="this.closest('dialog').close()">閉じる</button></div><p id="mmsg"></p>`; $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(t); $('#mmsg').textContent = 'コピーしました'; } catch { $('#mmsg').textContent = 'コピーできませんでした'; } }; }
-      if (a === 'import') { d.close(); importDialog(); }
-      if (a === 'light') { G.light = !G.light; G.map.resize(); d.close(); }
-      if (a === 'src') { d.close(); showSources(); }
-    };
+    d.onclick = e => { const a = e.target.closest('button')?.dataset.a; if (!a) { if (e.target === d) d.close(); return; } d.close(); if (a !== 'close') nav(a); };
   }
   function importDialog() {
     const d = $('#dlg');
-    d.innerHTML = `<h3 style="margin-top:0">セーブデータを読み込む</h3><p class="muted">書き出したテキストを貼り付けるか、ファイルを選んでください。セーブには開始時の統計がそのまま含まれるため、統計データの更新で内容が変わることはありません。</p><textarea id="imp"></textarea><input type="file" id="impf" accept=".json,.txt,application/json,text/plain"><div class="row"><button id="impOk" class="pri">読み込む</button><button id="impNo">閉じる</button></div><p id="mmsg" class="warn"></p>`;
+    d.innerHTML = `<h3>セーブデータを読み込む</h3><p class="muted">書き出したテキストを貼り付けるか、ファイルを選んでください。セーブには開始時の統計がそのまま含まれるため、統計データの更新で内容が変わることはありません。</p><textarea id="imp"></textarea><input type="file" id="impf" accept=".json,.txt,application/json,text/plain"><div class="row"><button id="impOk" class="pri">読み込む</button><button id="impNo">閉じる</button></div><p id="mmsg" class="warn"></p>`;
     d.showModal(); d.onclick = null;
     $('#impf').onchange = async e => { const f = e.target.files[0]; if (f) $('#imp').value = await f.text(); };
     $('#impOk').onclick = () => { const t = $('#imp').value.trim(); try { const o = JSON.parse(t); if (!o.r || !o.nations) throw 0; d.close(); loadSave(t); } catch { $('#mmsg').textContent = 'セーブデータとして読み込めませんでした'; } };
@@ -630,7 +729,7 @@
       <h3>値の種類</h3><p>${Object.entries(s.kinds).map(([k, v]) => `<span class="k ${k}">${KIND[k]}</span> ${esc(v)}`).join('<br>')}</p>
       <h3>利用条件の要点</h3><p class="muted">World Bank WDI: CC BY 4.0（出典表示で再配布可）。Natural Earth: パブリックドメイン。Our World in Data: CC BY 4.0。mledoze/countries: ODbL 1.0。国旗 lipis/flag-icons: MIT。IMF WEO: 出典明記で利用可（データベース全体の再販不可）。SIPRI: 出典明記で利用可、データベースの再配布は不可のため自動取得していません。</p>
       <p class="muted">ゲーム内の軍事力・装備数・戦闘結果は抽象的なゲーム用数値で、現実の軍事作戦を予測するものではありません。</p>`;
-    openPanel('データ出典と利用条件', body, null);
+    openPanel('データ出典と利用条件', body, null, { nav: 'src' });
   }
 
   boot().catch(e => { console.error(e); $('#ldmsg').textContent = '読み込みに失敗しました: ' + e.message; });
